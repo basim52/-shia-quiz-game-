@@ -60,6 +60,8 @@ input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;
 .opt{touch-action:manipulation;min-height:76px;background:linear-gradient(165deg,#166534,#052e16);box-shadow:0 10px 22px rgba(0,0,0,.35);transition:transform .15s,background .15s;border:3px solid rgba(255,255,255,.25);border-radius:16px;padding:20px;font-size:clamp(19px,3vw,30px);font-weight:700;cursor:pointer;text-align:center;color:#fff}
 .opt:hover{background:linear-gradient(165deg,#16a34a,#14532d);transform:translateY(-2px)}.opt.correct{background:#16a34a;border-color:#bbf7d0}.opt.wrong{background:#b91c1c}.opt.hidden{opacity:.15;pointer-events:none}
 .timer{font-size:clamp(34px,6vw,64px);font-weight:800;text-align:center;color:#fbbf24}
+.roundclock{text-align:center;font-size:clamp(20px,3.4vw,32px);font-weight:900;color:#fde68a;background:rgba(0,0,0,.45);border:2px solid rgba(245,158,11,.7);border-radius:14px;padding:8px 16px;margin:10px auto;max-width:640px}
+.roundclock.warn{color:#fff;background:linear-gradient(90deg,#b91c1c,#ea580c);animation:pop .5s ease}
 .src{max-width:900px;margin:18px auto;background:rgba(251,191,36,.14);border:1px solid #f59e0b;border-radius:14px;padding:16px;font-size:clamp(17px,2.4vw,24px);line-height:1.7;text-align:center}
 .draw{font-size:clamp(36px,8vw,80px);font-weight:800;text-align:center;color:#fbbf24;margin:40px 0}
 .podium{text-align:center;font-size:clamp(22px,4vw,38px);line-height:1.9;max-width:900px;margin:14px auto;padding:24px 16px;border-radius:20px;border:2px solid rgba(245,158,11,.65);background:linear-gradient(rgba(2,26,14,.72),rgba(2,18,10,.9)),url(images/najaf.svg) center/cover;text-shadow:0 2px 10px #000}
@@ -362,7 +364,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- HOST ---------- */
-const VERSION='4.1';
+const VERSION='4.2';
 /* إعدادات اتصال متوافقة مع Safari على الآيفون:
    - خوادم STUN متعددة + خوادم TURN مجانية احتياطية (PeerJS وOpenRelay)
      لعبور الشبكات الصعبة (بيانات الجوال، راوترات مقيدة).
@@ -390,7 +392,7 @@ function hostCreate(saved){
   const code=saved?saved.code:String(Math.floor(1000+Math.random()*9000));
   const peer=new Peer('shiaquiz-'+code,PEER_OPTS);
   H={code,peer,conns:{},phase:saved?saved.phase:'lobby',players:[],turn:saved?saved.turn:0,
-     duration:saved?saved.duration:30,mode:saved?saved.mode:'solo',
+     duration:saved?saved.duration:30,roundMinutes:saved?saved.roundMinutes||0:0,roundEndsAt:saved?saved.roundEndsAt||0:0,roundWarned:!!(saved&&saved.roundWarned),timeUp:!!(saved&&saved.timeUp),mode:saved?saved.mode:'solo',
      difficulty:saved?saved.difficulty||'mix':'mix',boardSize:saved?saved.boardSize||5:5,
      cats:saved&&saved.cats?saved.cats:[0,1,2,3,4],hostPaused:false,family:!!(saved&&saved.family),surprises:saved&&saved.surprises?saved.surprises:{},
      board:null,used:new Set(saved?saved.used:[]),golden:saved?saved.golden:null,
@@ -415,14 +417,14 @@ function hostCreate(saved){
     if(c.open)greet();else c.on('open',greet);
   });
   clearInterval(H.hb);
-  H.hb=setInterval(heartbeat,4000);
+  H.hb=setInterval(()=>{heartbeat();checkRoundTime();},1000);
   app.innerHTML='<div class="card">جاري إنشاء الغرفة...</div>';
   if(saved)setTimeout(()=>{renderHost();broadcast();},600);
 }
 function saveHost(){
   if(!H)return;
   try{localStorage.setItem('shiaquiz-host',JSON.stringify({code:H.code,mode:H.mode,duration:H.duration,turn:H.turn,
-    phase:H.phase,used:[...H.used],golden:H.golden,wagerDone:H.wagerDone,
+    phase:H.phase,used:[...H.used],golden:H.golden,wagerDone:H.wagerDone,roundMinutes:H.roundMinutes,roundEndsAt:H.roundEndsAt,roundWarned:H.roundWarned,timeUp:H.timeUp,
     board:H.board?H.board.map(col=>col.map(q=>Q.indexOf(q))):null,
     difficulty:H.difficulty,boardSize:H.boardSize,cats:H.cats,family:H.family,surprises:H.surprises,
     players:H.players.map(p=>({name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,team:p.team,wager:p.wager||0,wagerSet:!!p.wagerSet,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest||null,steals:p.steals||0})),
@@ -678,6 +680,8 @@ function startFinal(){
   H.phase='end';broadcast();renderHost();
 }
 function nextTurn(correct){
+  if(H.timeUp&&H.used.size<totalCells()&&!H.wagerDone){startWager();return;}
+  if(H.timeUp){H.cur=null;H.phase='end';confetti(120);broadcast();renderHost();return;}
   if(H.used.size>=totalCells()){H.cur=null;H.phase='end';confetti(120);broadcast();renderHost();return;}
   if(H.used.size===totalCells()-1&&!H.wagerDone){startWager();return;}
   if(H.cur&&H.cur.nextTurnIdx!=null&&H.mode!=='teams'){H.turn=H.cur.nextTurnIdx;}
@@ -693,10 +697,31 @@ function nextTurn(correct){
   H.cur=null;H.phase='board';
   broadcast();renderHost();
 }
+function roundLabel(m){return m?('⏳ مدة الجولة: '+m+' دقيقة'):'⏳ مدة الجولة: بلا حد';}
+function roundClockHtml(st){
+  if(!st.roundMinutes)return '';
+  if(st.phase==='lobby')return '<div class="roundclock">'+roundLabel(st.roundMinutes)+'</div>';
+  if(st.phase==='end')return '';
+  return '<div class="roundclock" id="roundTmr">⏳ وقت الجولة المتبقي: --:--</div>'
+    +(st.timeUp?'<div class="stealbanner">⏰ انتهى وقت الجولة! نكمل السؤال الجاري ثم جولة الرهان والنتائج</div>':'');
+}
+function checkRoundTime(){
+  if(!H||!H.roundMinutes||!H.roundEndsAt||H.phase==='lobby'||H.phase==='end')return;
+  const left=H.roundEndsAt-Date.now();
+  if(left<=60000&&left>0&&!H.roundWarned){H.roundWarned=true;beep(880,.3);setTimeout(()=>beep(880,.3),350);broadcast();renderHost();}
+  if(left<=0&&!H.timeUp){
+    H.timeUp=true;beep(660,.4);setTimeout(()=>beep(660,.4),450);
+    if(H.phase==='board'||H.phase==='draw'){
+      if(H.used.size<totalCells()&&!H.wagerDone){startWager();return;}
+      endGame();return;
+    }
+    broadcast();renderHost();
+  }
+}
 function startDraw(){
   if(H.players.length<1)return;
   if(H.mode==='teams'&&H.players.length<2){alert('وضع الفرق يحتاج لاعبين على الأقل.');return;}
-  H.phase='draw';newBoard();keepAwake();
+  H.phase='draw';newBoard();keepAwake();H.timeUp=false;H.roundWarned=false;H.roundEndsAt=H.roundMinutes?Date.now()+H.roundMinutes*60000:0;
   let n=0;const total=18+Math.floor(Math.random()*10);
   const iv=setInterval(()=>{
     H.drawIdx=Math.floor(Math.random()*H.players.length);
@@ -707,7 +732,7 @@ function startDraw(){
 }
 function publicState(){
   const s={t:'state',phase:H.phase,code:H.code,duration:H.duration,turn:H.turn,mode:H.mode,hostNow:Date.now(),cats:H.cats,rows:levelMap().length,total:totalCells(),difficulty:H.difficulty,boardSize:H.boardSize,
-    family:H.family,players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online,team:p.team,wagerSet:!!p.wagerSet,rtt:p.rtt,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest,steals:p.steals||0})),
+    family:H.family,roundMinutes:H.roundMinutes,roundEndsAt:H.roundEndsAt,timeUp:H.timeUp,players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online,team:p.team,wagerSet:!!p.wagerSet,rtt:p.rtt,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest,steals:p.steals||0})),
     used:[...H.used],drawIdx:H.drawIdx};
   if(H.cur){const q=H.cur.q;
     s.cur={ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,seq:H.cur.seq,
@@ -766,9 +791,12 @@ function renderHost(){
     h='<div class="card"><div>رمز الغرفة</div><div class="code">'+H.code+'</div><div id="qr"></div>'
       +'<div class="small">ادخل من جوالك على نفس الرابط وأدخل الرمز، أو امسح الرمز</div>'
       +playersHtml(st)
+      +'<div class="roundclock">'+roundLabel(H.roundMinutes)+'</div>'
       +'<label>نمط اللعب: <select id="mode" onchange="H.mode=this.value;broadcast();renderHost()">'
       +'<option value="solo"'+(H.mode==='solo'?' selected':'')+'>فردي</option>'
       +'<option value="teams"'+(H.mode==='teams'?' selected':'')+'>فرق (فريقان)</option></select></label><br>'
+      +'<label>مدة الجولة كاملة: <select onchange="H.roundMinutes=+this.value;broadcast();renderHost()">'
+      +[0,5,10,15,30].map(m=>'<option '+(m===H.roundMinutes?'selected':'')+' value="'+m+'">'+(m?m+' دقيقة':'بلا حد')+'</option>').join('')+'</select></label><br>'
       +'<label>مدة السؤال: <select id="dur" onchange="H.duration=+this.value;broadcast()">'
       +[15,30,45].map(d=>'<option '+(d===H.duration?'selected':'')+' value="'+d+'">'+d+' ثانية</option>').join('')+'</select></label><br>'
       +'<label>مستوى الصعوبة: <select onchange="H.difficulty=this.value;broadcast()">'
@@ -784,8 +812,9 @@ function renderHost(){
     try{if(typeof QRCode!=='undefined')new QRCode($('qr'),{text:link,width:270,height:270});else $('qr').textContent=link;}catch(e){$('qr').textContent=link;}
     return;
   }
+  h+=roundClockHtml(st);
   if(st.phase==='draw'){
-    h='<div class="draw">🎲 القرعة تختار من يبدأ...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
+    h+='<div class="draw">🎲 القرعة تختار من يبدأ...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
   }else if(st.phase==='board'){
     h='<div class="turnbanner">🎯 الدور على: '+esc(st.players[st.turn].name)+'</div>'+playersHtml(st)+boardHtml(st,false)
       +hostControlsHtml(st);
@@ -901,11 +930,22 @@ function rankHtml(st){
 let tickIv=null, clockOffset=0;
 function tickTimer(st){
   clearInterval(tickIv);
-  if(!st.cur||(st.phase!=='question'&&st.phase!=='final'&&st.phase!=='steal'))return;
-  const upd=()=>{const el=$('tmr');if(!el){clearInterval(tickIv);return;}
-    if(st.cur.paused){el.textContent='⏸ '+Math.ceil(st.cur.remain/1000);return;}
-    const s=Math.max(0,Math.ceil((st.cur.deadline-clockOffset-Date.now())/1000));
-    el.textContent='⏱ '+s;if(s<=5&&s>0)beep(1200,.05);};
+  const upd=()=>{
+    const rc=$('roundTmr');
+    if(rc&&st.roundEndsAt){
+      const left=Math.max(0,st.roundEndsAt-clockOffset-Date.now());
+      const mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
+      rc.textContent='⏳ وقت الجولة المتبقي: '+mm+':'+String(ss).padStart(2,'0')+(left<=60000&&left>0?' ⚠️ أقل من دقيقة!':'');
+      rc.classList.toggle('warn',left<=60000);
+    }
+    const el=$('tmr');
+    if(el&&st.cur&&(st.phase==='question'||st.phase==='final'||st.phase==='steal')){
+      if(st.cur.paused){el.textContent='⏸ '+Math.ceil(st.cur.remain/1000);}
+      else{const s=Math.max(0,Math.ceil((st.cur.deadline-clockOffset-Date.now())/1000));
+        el.textContent='⏱ '+s;if(s<=5&&s>0)beep(1200,.05);}
+    }
+    if(!rc&&!el)clearInterval(tickIv);
+  };
   upd();tickIv=setInterval(upd,250);
 }
 
@@ -1023,6 +1063,7 @@ function renderPlayer(reconnecting){
   const me=st.players[meIdx];
   const myTurn=meIdx===st.turn;
   let h=reconnecting?'<div class="src">📡 انقطع الاتصال، جارٍ إعادة الاتصال تلقائياً...</div>':'';
+  h+=roundClockHtml(st);
   if(st.phase==='lobby'){
     h+='<div class="controls"><button class="ghost" onclick="goBack()">↩️ رجوع</button></div>'
       +'<div class="card"><h2>أهلاً '+esc(me?me.name:P.name)+' 👋</h2><div>أنت في الغرفة '+esc(st.code)+(st.mode==='teams'?' • '+(me&&me.team===0?'🔵 الفريق الأول':'🟠 الفريق الثاني'):'')+'</div>'+playersHtml(st)+'<div class="small">بانتظار المضيف لبدء القرعة...</div></div>';
