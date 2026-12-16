@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لعبة الثقافة الشيعية</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+body{margin:0;background:radial-gradient(circle at 50% 0,#14532d,#052e16 70%);color:#fff;min-height:100vh}
+.wrap{max-width:1200px;margin:auto;padding:16px}
+h1{text-align:center;color:#fbbf24;margin:8px 0;font-size:clamp(28px,5vw,52px)}
+.sub{text-align:center;opacity:.9;margin-bottom:18px}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(251,191,36,.4);border-radius:18px;padding:20px;margin:14px auto;max-width:760px;text-align:center}
+button{background:#f59e0b;color:#1c1005;border:0;border-radius:12px;padding:14px 26px;font-size:20px;font-weight:700;cursor:pointer;margin:6px}
+button:hover{background:#fbbf24}button:disabled{opacity:.45;cursor:default}
+button.ghost{background:transparent;color:#fbbf24;border:2px solid #f59e0b}
+input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;text-align:center}
+.code{font-size:clamp(48px,10vw,96px);letter-spacing:14px;color:#fbbf24;font-weight:800;direction:ltr}
+#qr{background:#fff;padding:10px;border-radius:12px;display:inline-block}
+.players{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px}
+.player{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 16px;font-size:20px}
+.player.turn{outline:3px solid #fbbf24;background:rgba(251,191,36,.25)}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
+.cat{background:#065f46;border-radius:12px;padding:14px 6px;text-align:center;font-weight:800;font-size:clamp(15px,2.4vw,26px);color:#fde68a}
+.cell{background:#047857;border-radius:12px;padding:clamp(14px,3vw,30px) 4px;text-align:center;font-size:clamp(20px,3.4vw,38px);font-weight:800;cursor:pointer;border:2px solid rgba(251,191,36,.35)}
+.cell:hover{background:#059669}.cell.used{opacity:.18;cursor:default}.cell.golden{border-color:#fbbf24}
+.q{font-size:clamp(26px,4.5vw,48px);font-weight:800;text-align:center;margin:22px 8px;line-height:1.5}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1000px;margin:auto}
+.opt{background:#065f46;border:3px solid rgba(255,255,255,.25);border-radius:16px;padding:20px;font-size:clamp(19px,3vw,30px);font-weight:700;cursor:pointer;text-align:center;color:#fff}
+.opt:hover{background:#047857}.opt.correct{background:#16a34a;border-color:#bbf7d0}.opt.wrong{background:#b91c1c}.opt.hidden{opacity:.15;pointer-events:none}
+.timer{font-size:clamp(34px,6vw,64px);font-weight:800;text-align:center;color:#fbbf24}
+.src{max-width:900px;margin:18px auto;background:rgba(251,191,36,.14);border:1px solid #f59e0b;border-radius:14px;padding:16px;font-size:clamp(17px,2.4vw,24px);line-height:1.7;text-align:center}
+.draw{font-size:clamp(36px,8vw,80px);font-weight:800;text-align:center;color:#fbbf24;margin:40px 0}
+.podium{text-align:center;font-size:clamp(22px,4vw,38px);line-height:1.9}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.small{font-size:15px;opacity:.85}
+@media(max-width:640px){.opts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<button class="ghost" id="muteBtn" onclick="toggleMute()">🔊 الصوت</button>
+<button class="ghost" onclick="toggleFS()">⛶ ملء الشاشة</button>
+</div>
+<h1>🕌 لعبة الثقافة الشيعية</h1>
+<div class="sub">أسئلة من مصادر الشيعة فقط • الشاشة للتلفزيون والاختيارات من الجوال</div>
+<div id="app"></div>
+</div>
+<script>
+const CATS=["سيرة أهل البيت","القرآن والتفسير","الفقه","التاريخ الشيعي","الأدعية والزيارات"];
+// [cat, level, question, [options], correctIndex, source, explanation]
+const Q=[
+[0,1,"أين وُلد الإمام علي بن أبي طالب (عليه السلام)؟",["في المدينة المنورة","داخل الكعبة المشرفة","في الطائف","في خيبر"],1,"الإرشاد للشيخ المفيد","وُلد أمير المؤمنين (ع) داخل الكعبة المشرفة في مكة، وهو فضل لم يشاركه فيه أحد."],
+[0,1,"من هو الإمام الأول عند الشيعة؟",["الإمام الحسن (ع)","الإمام علي بن أبي طالب (ع)","الإمام الحسين (ع)","الإمام زين العابدين (ع)"],1,"الكافي للشيخ الكليني","الإمام الأول هو أمير المؤمنين علي بن أبي طالب (عليه السلام)."],
+[0,2,"من هي أم الإمامين الحسن والحسين (عليهما السلام)؟",["خديجة الكبرى","فاطمة الزهراء (ع)","أم البنين","زينب الكبرى"],1,"الإرشاد للشيخ المفيد","أمهما سيدة نساء العالمين فاطمة الزهراء (عليها السلام)."],
+[0,2,"بمَ لُقّب الإمام علي بن الحسين (عليه السلام)؟",["الباقر","الصادق","زين العابدين والسجاد","الكاظم"],2,"الإرشاد للشيخ المفيد","لُقّب بزين العابدين وسيد الساجدين لكثرة عبادته وسجوده."],
+[0,3,"في أي مدينة وُلد الإمام المهدي (عجل الله فرجه)؟",["بغداد","سامراء","الكوفة","قم"],1,"كمال الدين للشيخ الصدوق","وُلد الإمام الحجة (عج) في سامراء سنة 255 هجرية."],
+[0,3,"من هو الإمام الملقّب بالصادق؟",["محمد الباقر (ع)","جعفر بن محمد (ع)","موسى الكاظم (ع)","علي الرضا (ع)"],1,"الإرشاد للشيخ المفيد","الإمام جعفر بن محمد (ع) لُقّب بالصادق، وإليه يُنسب المذهب الجعفري."],
+[0,4,"كم عدد سفراء الإمام المهدي (عج) في الغيبة الصغرى؟",["اثنان","ثلاثة","أربعة","خمسة"],2,"الغيبة للشيخ الطوسي","السفراء الأربعة: عثمان بن سعيد، ومحمد بن عثمان، والحسين بن روح، وعلي بن محمد السمري."],
+[0,4,"أين دُفن الإمام علي بن موسى الرضا (عليه السلام)؟",["قم","طوس (مشهد)","بغداد","سامراء"],1,"عيون أخبار الرضا للشيخ الصدوق","استشهد الإمام الرضا (ع) في طوس ودُفن فيها، وهي مشهد اليوم."],
+[0,5,"من هو والد الإمام محمد الجواد (عليه السلام)؟",["الإمام الكاظم (ع)","الإمام الرضا (ع)","الإمام الهادي (ع)","الإمام الصادق (ع)"],1,"الإرشاد للشيخ المفيد","الإمام الجواد (ع) هو ابن الإمام علي بن موسى الرضا (ع)."],
+[0,5,"ما اسم الإمام الحادي عشر؟",["الحسن بن علي العسكري (ع)","علي بن محمد الهادي (ع)","محمد بن علي الجواد (ع)","موسى بن جعفر الكاظم (ع)"],0,"الإرشاد للشيخ المفيد","الإمام الحادي عشر هو الحسن بن علي العسكري (ع)، والد الإمام المهدي (عج)."],
+[1,1,"ما أطول سورة في القرآن الكريم؟",["آل عمران","البقرة","النساء","المائدة"],1,"مجمع البيان للشيخ الطبرسي","سورة البقرة أطول سور القرآن، وعدد آياتها 286 آية."],
+[1,1,"سورة الفاتحة تُسمّى أيضاً؟",["أم الكتاب","قلب القرآن","عروس القرآن","سنام القرآن"],0,"تفسير العياشي","تُسمّى الفاتحة أم الكتاب والسبع المثاني."],
+[1,2,"آية الولاية «إنما وليكم الله ورسوله...» في أي سورة؟",["النساء","المائدة","الأنفال","التوبة"],1,"تفسير الميزان للسيد الطباطبائي","الآية 55 من سورة المائدة، نزلت في أمير المؤمنين (ع) حين تصدّق بخاتمه راكعاً."],
+[1,2,"كم عدد أجزاء القرآن الكريم؟",["عشرون","خمسة وعشرون","ثلاثون","أربعون"],2,"مجمع البيان للشيخ الطبرسي","قُسّم القرآن إلى ثلاثين جزءاً لتسهيل تلاوته وختمه."],
+[1,3,"آية التطهير «إنما يريد الله ليذهب عنكم الرجس أهل البيت» في سورة؟",["الأحزاب","هود","الشورى","الإنسان"],0,"تفسير الميزان للسيد الطباطبائي","الآية 33 من سورة الأحزاب، وهي في النبي وعلي وفاطمة والحسن والحسين (ع)."],
+[1,3,"ما أول ما نزل من القرآن على النبي (صلى الله عليه وآله)؟",["سورة المدثر","اقرأ باسم ربك","سورة الفاتحة","سورة الإخلاص"],1,"تفسير الميزان للسيد الطباطبائي","أول ما نزل صدر سورة العلق: «اقرأ باسم ربك الذي خلق»."],
+[1,4,"آية المباهلة «فقل تعالوا ندع أبناءنا وأبناءكم» في سورة؟",["المائدة","آل عمران","الأنعام","الأعراف"],1,"تفسير الميزان للسيد الطباطبائي","الآية 61 من آل عمران، خرج فيها النبي (ص) بعلي وفاطمة والحسن والحسين (ع)."],
+[1,4,"آية المودة «قل لا أسألكم عليه أجراً إلا المودة في القربى» في سورة؟",["الشورى","محمد","الفتح","الحجرات"],0,"تفسير الميزان للسيد الطباطبائي","الآية 23 من سورة الشورى، والقربى هم أهل بيت النبي (ع)."],
+[1,5,"سورة «هل أتى» (الإنسان) نزلت في إطعام من؟",["أصحاب الكهف","أهل البيت (ع) للمسكين واليتيم والأسير","قوم موسى","أصحاب الأخدود"],1,"مجمع البيان للشيخ الطبرسي","نزلت في علي وفاطمة والحسن والحسين (ع) حين آثروا بطعامهم."],
+[1,5,"آية إكمال الدين «اليوم أكملت لكم دينكم» نزلت في يوم؟",["عرفة","الغدير","المباهلة","فتح مكة"],1,"تفسير الميزان للسيد الطباطبائي","الآية 3 من المائدة، نزلت يوم غدير خم بعد تنصيب أمير المؤمنين (ع)."],
+[2,1,"كم عدد ركعات صلاة المغرب؟",["ركعتان","ثلاث ركعات","أربع ركعات","خمس ركعات"],1,"وسائل الشيعة للحر العاملي","صلاة المغرب ثلاث ركعات."],
+[2,1,"بمَ يكون التيمم؟",["بالماء القليل","بالصعيد الطاهر كالتراب","بالحجر المبلل","بالثوب"],1,"وسائل الشيعة للحر العاملي","التيمم بالصعيد الطاهر عند فقد الماء أو تعذّر استعماله."],
+[2,2,"الخمس عند الشيعة يجب في؟",["الغنائم فقط","أرباح المكاسب وغيرها","الزكاة","الميراث"],1,"وسائل الشيعة للحر العاملي","يجب الخمس في أرباح المكاسب والغنائم والكنوز وغيرها مما فصّلته الروايات."],
+[2,2,"صلاة الآيات تُصلّى عند؟",["المطر","الكسوف والخسوف والزلزلة","السفر","العيد"],1,"وسائل الشيعة للحر العاملي","تجب صلاة الآيات عند الكسوف والخسوف والزلزلة ونحوها من الآيات المخوفة."],
+[2,3,"في الوضوء عند الشيعة يُمسح على؟",["القدمين غسلاً","الرأس والرجلين مسحاً","الأذنين","الرقبة"],1,"الكافي للشيخ الكليني","الوضوء: غسل الوجه واليدين، ومسح الرأس والرجلين، كما في روايات أهل البيت (ع)."],
+[2,3,"الجمع بين صلاتي الظهر والعصر عند الشيعة؟",["محرّم","جائز","مكروه دائماً","للمسافر فقط"],1,"وسائل الشيعة للحر العاملي","يجوز الجمع بين الظهرين وبين العشاءين في الحضر والسفر."],
+[2,4,"زكاة الفطرة تُدفع؟",["بعد صلاة العيد بيوم","قبل صلاة عيد الفطر","في أول رمضان","في عاشوراء"],1,"وسائل الشيعة للحر العاملي","وقت إخراج زكاة الفطرة قبل صلاة العيد."],
+[2,4,"أقل مدة الاعتكاف؟",["يوم واحد","يومان","ثلاثة أيام","أسبوع"],2,"وسائل الشيعة للحر العاملي","لا يكون الاعتكاف أقل من ثلاثة أيام."],
+[2,5,"كم تكبيرة في صلاة الميت عند الشيعة؟",["أربع","خمس","ست","سبع"],1,"وسائل الشيعة للحر العاملي","صلاة الميت خمس تكبيرات."],
+[2,5,"سجدة الشكر بعد الصلاة حكمها؟",["واجبة","مستحبة","محرّمة","مكروهة"],1,"وسائل الشيعة للحر العاملي","تُستحب سجدة الشكر بعد الصلاة لتوفيق الله لأدائها."],
+[3,1,"في أي سنة هجرية وقعت واقعة كربلاء؟",["40 هـ","61 هـ","64 هـ","95 هـ"],1,"الإرشاد للشيخ المفيد","استشهد الإمام الحسين (ع) في كربلاء يوم عاشوراء سنة 61 هجرية."],
+[3,1,"بيعة الغدير كانت في؟",["9 ذي الحجة","18 ذي الحجة","1 محرم","17 ربيع الأول"],1,"الغدير للعلامة الأميني","في 18 ذي الحجة سنة 10 هجرية نصب النبي (ص) علياً (ع) ولياً للمسلمين."],
+[3,2,"من الذي فتح حصن خيبر وقلع بابه؟",["حمزة بن عبد المطلب","علي بن أبي طالب (ع)","جعفر بن أبي طالب","العباس بن عبد المطلب"],1,"الإرشاد للشيخ المفيد","أعطى النبي (ص) الراية علياً (ع) ففتح خيبر وقلع باب الحصن."],
+[3,2,"صلح الإمام الحسن (ع) مع معاوية كان سنة؟",["37 هـ","41 هـ","50 هـ","61 هـ"],1,"الإرشاد للشيخ المفيد","صالح الإمام الحسن (ع) سنة 41 هجرية حقناً لدماء المسلمين."],
+[3,3,"استشهد أمير المؤمنين (ع) في الكوفة في؟",["13 رجب","21 رمضان","10 محرم","18 ذي الحجة"],1,"الإرشاد للشيخ المفيد","ضُرب في محراب مسجد الكوفة ليلة 19 رمضان واستشهد ليلة 21 منه سنة 40 هـ."],
+[3,3,"من الذي ثار في الكوفة طالباً بدم الإمام الحسين (ع)؟",["زيد بن علي","المختار الثقفي","التوابون فقط","إبراهيم بن مالك"],1,"بحار الأنوار للعلامة المجلسي","ثار المختار بن أبي عبيد الثقفي سنة 66 هـ وقتل قتلة الحسين (ع)."],
+[3,4,"واقعة فخ التي استشهد فيها الحسين بن علي بن الحسن كانت سنة؟",["145 هـ","169 هـ","193 هـ","255 هـ"],1,"مقاتل الطالبيين لأبي الفرج الأصفهاني","وقعت فخ قرب مكة سنة 169 هـ في عهد الهادي العباسي."],
+[3,4,"من الذي دعا الإمام الرضا (ع) إلى خراسان وجعله ولياً للعهد؟",["هارون الرشيد","المأمون العباسي","المتوكل","المنصور"],1,"عيون أخبار الرضا للشيخ الصدوق","أشخص المأمون الإمام الرضا (ع) إلى مرو وجعله ولي عهده."],
+[3,5,"بدأت الغيبة الكبرى للإمام المهدي (عج) سنة؟",["260 هـ","329 هـ","255 هـ","400 هـ"],1,"الغيبة للشيخ الطوسي","بدأت الغيبة الكبرى بوفاة السفير الرابع علي بن محمد السمري سنة 329 هـ."],
+[3,5,"معركة صفين بين أمير المؤمنين (ع) ومعاوية كانت سنة؟",["36 هـ","37 هـ","38 هـ","40 هـ"],1,"وقعة صفين لنصر بن مزاحم","وقعت صفين سنة 37 هجرية على ضفاف الفرات."],
+[4,1,"دعاء كميل علّمه أمير المؤمنين (ع) لمن؟",["مالك الأشتر","كميل بن زياد النخعي","أبو ذر الغفاري","سلمان الفارسي"],1,"مفاتيح الجنان للشيخ عباس القمي","علّمه الإمام علي (ع) كميل بن زياد، ويُقرأ ليلة الجمعة."],
+[4,1,"الصحيفة السجادية هي أدعية أي إمام؟",["الإمام الباقر (ع)","الإمام زين العابدين (ع)","الإمام الصادق (ع)","الإمام الكاظم (ع)"],1,"مفاتيح الجنان للشيخ عباس القمي","الصحيفة السجادية من إنشاء الإمام علي بن الحسين زين العابدين (ع)."],
+[4,2,"دعاء الندبة يُقرأ عادة في؟",["ليلة القدر","صباح يوم الجمعة","يوم عرفة","ليلة عاشوراء"],1,"مفاتيح الجنان للشيخ عباس القمي","يُستحب قراءة دعاء الندبة صباح الجمعة وفي الأعياد الأربعة."],
+[4,2,"زيارة عاشوراء مروية عن أي إمام؟",["الإمام الباقر (ع)","الإمام الرضا (ع)","الإمام الجواد (ع)","الإمام الهادي (ع)"],0,"كامل الزيارات لابن قولويه","روى علقمة الحضرمي زيارة عاشوراء عن الإمام محمد الباقر (ع)."],
+[4,3,"دعاء أبي حمزة الثمالي كان يقرأه الإمام السجاد (ع) في؟",["أسحار شهر رمضان","يوم عرفة","ليلة الجمعة","بعد كل صلاة"],0,"مفاتيح الجنان للشيخ عباس القمي","كان الإمام زين العابدين (ع) يدعو به في أسحار رمضان."],
+[4,3,"دعاء يوم عرفة المشهور هو دعاء أي إمام؟",["الإمام الحسن (ع)","الإمام الحسين (ع)","الإمام الصادق (ع)","الإمام المهدي (عج)"],1,"إقبال الأعمال للسيد ابن طاووس","دعا به الإمام الحسين (ع) يوم عرفة في صحراء عرفات."],
+[4,4,"الزيارة الجامعة الكبيرة مروية عن أي إمام؟",["الإمام الهادي (ع)","الإمام العسكري (ع)","الإمام الباقر (ع)","الإمام الكاظم (ع)"],0,"عيون أخبار الرضا للشيخ الصدوق","علّمها الإمام علي بن محمد الهادي (ع) موسى بن عمران النخعي."],
+[4,4,"«اللهم كن لوليك الحجة بن الحسن...» هو دعاء؟",["دعاء الفرج","دعاء العهد","دعاء الندبة","دعاء التوسل"],0,"مفاتيح الجنان للشيخ عباس القمي","دعاء الفرج لحفظ الإمام المهدي (عج) وتعجيل فرجه."],
+[4,5,"المناجاة الشعبانية مروية عن؟",["أمير المؤمنين (ع)","الإمام السجاد (ع)","النبي (ص)","الإمام الصادق (ع)"],0,"إقبال الأعمال للسيد ابن طاووس","مناجاة أمير المؤمنين (ع) والأئمة من ولده في شهر شعبان."],
+[4,5,"دعاء السمات يُقرأ في؟",["آخر ساعة من يوم الجمعة","ليلة القدر","فجر عاشوراء","يوم الغدير"],0,"مفاتيح الجنان للشيخ عباس القمي","يُستحب دعاء السمات في آخر ساعة من نهار الجمعة."],
+];
+const $=id=>document.getElementById(id);
+const app=$('app');
+let muted=false, AC=null;
+function beep(f,d){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.18));o.stop(AC.currentTime+(d||.18));}catch(e){}}
+function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇 كتم':'🔊 الصوت';}
+function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- HOST ---------- */
+let H=null;
+function hostCreate(){
+  const code=String(Math.floor(1000+Math.random()*9000));
+  const peer=new Peer('shiaquiz-'+code);
+  H={code,peer,conns:{},phase:'lobby',players:[],turn:0,duration:30,
+     board:null,used:new Set(),golden:null,cur:null,deadline:0,timer:null,seq:0};
+  peer.on('open',()=>renderHost());
+  peer.on('error',e=>{if(e.type==='unavailable-id'){hostCreate();}else app.innerHTML='<div class="card">خطأ في الاتصال: '+esc(e.type)+'<br><button onclick="location.reload()">حاول مجدداً</button></div>';});
+  peer.on('connection',c=>{
+    c.on('data',d=>hostMsg(c,d));
+    c.on('close',()=>{const p=H.players.find(p=>p.id===c.peer);if(p)p.online=false;broadcast();renderHost();});
+  });
+  app.innerHTML='<div class="card">جاري إنشاء الغرفة...</div>';
+}
+function newBoard(){
+  H.board=CATS.map((_,ci)=>[1,2,3,4,5].map(lv=>{
+    const pool=Q.filter(q=>q[0]===ci&&q[1]===lv);
+    return pool[Math.floor(Math.random()*pool.length)];
+  }));
+  H.used=new Set();
+  H.golden=Math.floor(Math.random()*5)+'-'+Math.floor(Math.random()*5);
+}
+function hostMsg(c,d){
+  if(!d||!d.t)return;
+  if(d.t==='join'){
+    const name=String(d.name||'').trim().slice(0,20);
+    if(!name)return;
+    let p=H.players.find(p=>p.id===c.peer);
+    if(!p){
+      if(H.players.length>=8){c.send({t:'err',msg:'الغرفة ممتلئة (8 لاعبين)'});return;}
+      if(H.players.some(p=>p.name===name)){c.send({t:'err',msg:'الاسم مستخدم، اختر اسماً آخر'});return;}
+      p={id:c.peer,name,score:0,streak:0,correct:0,help50:true,helpTime:true,online:true};
+      H.players.push(p);beep(880,.15);
+    } else p.online=true;
+    H.conns[c.peer]=c;
+    c.send({t:'joined',id:c.peer});
+    broadcast();renderHost();return;
+  }
+  const p=H.players.find(p=>p.id===c.peer);
+  if(!p)return;
+  const myTurn=H.players[H.turn]&&H.players[H.turn].id===p.id;
+  if(d.t==='pick'&&H.phase==='board'&&myTurn)pickCell(d.ci,d.li);
+  if(d.t==='answer'&&H.phase==='question'&&myTurn)answerQ(d.idx);
+  if(d.t==='help'&&H.phase==='question'&&myTurn)useHelp(p,d.kind);
+}
+function pickCell(ci,li){
+  const key=ci+'-'+li;
+  if(H.used.has(key))return;
+  H.used.add(key);
+  const q=H.board[ci][li];
+  H.cur={ci,li,q,pts:(li+1)*100,golden:key===H.golden,hidden:[],picked:-1};
+  H.phase='question';
+  H.deadline=Date.now()+H.duration*1000;
+  clearInterval(H.timer);
+  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);reveal(-1);}},250);
+  beep(660,.15);broadcast();renderHost();
+}
+function useHelp(p,kind){
+  if(kind==='50'&&p.help50){p.help50=false;
+    const wrong=shuffle([0,1,2,3].filter(i=>i!==H.cur.q[4]));
+    H.cur.hidden=wrong.slice(0,2);beep(990,.15);}
+  if(kind==='time'&&p.helpTime){p.helpTime=false;H.deadline+=15000;beep(990,.15);}
+  broadcast();renderHost();
+}
+function answerQ(idx){
+  if(H.cur.hidden.includes(idx))return;
+  clearInterval(H.timer);reveal(idx);
+}
+function reveal(idx){
+  const p=H.players[H.turn],q=H.cur.q;
+  H.cur.picked=idx;H.phase='reveal';
+  let gained=0;
+  if(idx===q[4]){
+    const remain=Math.max(0,H.deadline-Date.now())/1000;
+    const bonus=Math.round(H.cur.pts*0.5*Math.min(1,remain/H.duration));
+    gained=(H.cur.pts+bonus)*(H.cur.golden?2:1);
+    p.score+=gained;p.streak++;p.correct++;beep(1046,.3);
+  }else{p.streak=0;beep(220,.35);}
+  H.cur.gained=gained;
+  broadcast();renderHost();
+}
+function nextTurn(correct){
+  if(!correct)H.turn=(H.turn+1)%H.players.length;
+  H.cur=null;
+  H.phase=H.used.size>=25?'end':'board';
+  broadcast();renderHost();
+}
+function startDraw(){
+  if(H.players.length<1)return;
+  H.phase='draw';newBoard();
+  let n=0;const total=18+Math.floor(Math.random()*10);
+  const iv=setInterval(()=>{
+    H.drawIdx=Math.floor(Math.random()*H.players.length);
+    beep(500+H.drawIdx*60,.06);broadcast();renderHost();
+    if(++n>=total){clearInterval(iv);H.turn=H.drawIdx;H.phase='board';beep(1046,.4);broadcast();renderHost();}
+  },140);
+  broadcast();renderHost();
+}
+function publicState(){
+  const s={t:'state',phase:H.phase,code:H.code,duration:H.duration,turn:H.turn,
+    players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online})),
+    used:[...H.used],drawIdx:H.drawIdx};
+  if(H.cur){const q=H.cur.q;
+    s.cur={ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,
+      q:q[2],opts:q[3],deadline:H.deadline};
+    if(H.phase==='reveal'){s.cur.correct=q[4];s.cur.picked=H.cur.picked;s.cur.gained=H.cur.gained;s.cur.source=q[5];s.cur.explain=q[6];}
+  }
+  return s;
+}
+function broadcast(){const s=publicState();Object.values(H.conns).forEach(c=>{try{c.send(s);}catch(e){}});}
+function playersHtml(st){
+  return '<div class="players">'+st.players.map((p,i)=>'<div class="player'+(i===st.turn&&(st.phase==='board'||st.phase==='question')?' turn':'')+'">'+esc(p.name)+' • '+p.score+(p.streak>=2?' 🔥'+p.streak:'')+'</div>').join('')+'</div>';
+}
+function boardHtml(st,clickable){
+  let h='<div class="board">'+CATS.map(c=>'<div class="cat">'+c+'</div>').join('');
+  for(let li=0;li<5;li++)for(let ci=0;ci<5;ci++){
+    const key=ci+'-'+li,used=st.used.includes(key);
+    h+='<div class="cell'+(used?' used':'')+'" '+(clickable&&!used?'onclick="sendPick('+ci+','+li+')"':'')+'>'+(used?'✓':(li+1)*100)+'</div>';
+  }
+  return h+'</div>';
+}
+function renderHost(){
+  if(!H)return;const st=publicState();let h='';
+  if(st.phase==='lobby'){
+    const link=location.origin+location.pathname+'?room='+H.code;
+    h='<div class="card"><div>رمز الغرفة</div><div class="code">'+H.code+'</div><div id="qr"></div>'
+      +'<div class="small">ادخل من جوالك على نفس الرابط وأدخل الرمز، أو امسح الرمز</div>'
+      +playersHtml(st)
+      +'<label>مدة السؤال: <select id="dur" onchange="H.duration=+this.value;broadcast()">'
+      +[15,30,45].map(d=>'<option '+(d===30?'selected':'')+' value="'+d+'">'+d+' ثانية</option>').join('')+'</select></label><br>'
+      +'<button '+(st.players.length?'':'disabled')+' onclick="startDraw()">🎲 ابدأ القرعة</button>'
+      +(st.players.length?'':'<div class="small">بانتظار انضمام اللاعبين...</div>')+'</div>';
+    app.innerHTML=h;
+    try{new QRCode($('qr'),{text:link,width:170,height:170});}catch(e){}
+    return;
+  }
+  if(st.phase==='draw'){
+    h='<div class="draw">🎲 القرعة تختار من يبدأ...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
+  }else if(st.phase==='board'){
+    h='<h2 style="text-align:center">الدور على: '+esc(st.players[st.turn].name)+'</h2>'+playersHtml(st)+boardHtml(st,false)
+      +'<div style="text-align:center"><button class="ghost" onclick="endGame()">إنهاء اللعبة</button></div>';
+  }else if(st.phase==='question'||st.phase==='reveal'){
+    const c=st.cur;
+    h=playersHtml(st)
+      +'<div class="timer" id="tmr"></div>'
+      +'<div style="text-align:center;font-size:22px">'+CATS[c.ci]+' • '+c.pts+' نقطة'+(c.golden?' • ⭐ مربع ذهبي: النقاط مضاعفة!':'')+' • الدور: '+esc(st.players[st.turn].name)+'</div>'
+      +'<div class="q">'+esc(c.q)+'</div><div class="opts">'
+      +c.opts.map((o,i)=>{
+          let cls='opt';if(c.hidden.includes(i))cls+=' hidden';
+          if(st.phase==='reveal'){if(i===c.correct)cls+=' correct';else if(i===c.picked)cls+=' wrong';}
+          return '<div class="'+cls+'">'+esc(o)+'</div>';}).join('')+'</div>';
+    if(st.phase==='reveal'){
+      h+='<div class="src">'+(c.picked===c.correct?'✅ إجابة صحيحة! +'+c.gained+' نقطة':(c.picked===-1?'⏰ انتهى الوقت!':'❌ إجابة خاطئة'))
+        +'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>'
+        +'<div style="text-align:center"><button onclick="nextTurn('+(c.picked===c.correct)+')">'+(H.used.size>=25?'النتيجة النهائية':'السؤال التالي')+'</button></div>';
+    }
+  }else if(st.phase==='end'){
+    const sorted=[...st.players].sort((a,b)=>b.score-a.score);
+    const medals=['🥇','🥈','🥉'];
+    h='<div class="card"><h2>🏆 النتيجة النهائية</h2><div class="podium">'
+      +sorted.map((p,i)=>(medals[i]||'•')+' '+esc(p.name)+' — '+p.score+' نقطة ('+p.correct+' إجابة صحيحة)').join('<br>')
+      +'</div><button onclick="startDraw()">🔄 جولة جديدة</button></div>';
+  }
+  app.innerHTML=h;tickTimer(st);
+}
+function endGame(){H.phase='end';broadcast();renderHost();}
+let tickIv=null;
+function tickTimer(st){
+  clearInterval(tickIv);
+  if(!st.cur||st.phase!=='question')return;
+  const upd=()=>{const el=$('tmr');if(!el){clearInterval(tickIv);return;}
+    const s=Math.max(0,Math.ceil((st.cur.deadline-Date.now())/1000));
+    el.textContent='⏱ '+s;if(s<=5&&s>0)beep(1200,.05);};
+  upd();tickIv=setInterval(upd,500);
+}
+
+/* ---------- PLAYER ---------- */
+let P=null;
+function playerJoin(code,name){
+  const peer=new Peer();
+  P={peer,conn:null,me:null,state:null};
+  app.innerHTML='<div class="card">جاري الاتصال بالغرفة '+esc(code)+'...</div>';
+  peer.on('open',()=>{
+    const conn=peer.connect('shiaquiz-'+code,{reliable:true});
+    P.conn=conn;
+    conn.on('open',()=>conn.send({t:'join',name}));
+    conn.on('data',d=>{
+      if(d.t==='joined'){P.me=d.id;}
+      if(d.t==='err'){app.innerHTML='<div class="card">'+esc(d.msg)+'<br><button onclick="showHome()">رجوع</button></div>';}
+      if(d.t==='state'){P.state=d;renderPlayer();}
+    });
+    conn.on('error',()=>{app.innerHTML='<div class="card">تعذر الاتصال، تأكد من الرمز وأن شاشة التلفزيون مفتوحة.<br><button onclick="showHome()">رجوع</button></div>';});
+  });
+  peer.on('error',e=>{app.innerHTML='<div class="card">خطأ: '+esc(e.type)+'<br><button onclick="showHome()">رجوع</button></div>';});
+  setTimeout(()=>{if(!P.state)app.innerHTML='<div class="card">لم يتم الاتصال. تأكد من رمز الغرفة وأن المضيف فتح اللعبة.<br><button onclick="showHome()">رجوع</button></div>';},12000);
+}
+function sendPick(ci,li){if(P&&P.conn)P.conn.send({t:'pick',ci,li});}
+function sendAnswer(i){if(P&&P.conn){beep(700,.1);P.conn.send({t:'answer',idx:i});}}
+function sendHelp(kind){if(P&&P.conn)P.conn.send({t:'help',kind});}
+function renderPlayer(){
+  const st=P.state;if(!st)return;
+  const meIdx=st.players.findIndex(p=>p.id===P.me);
+  const me=st.players[meIdx];
+  const myTurn=meIdx===st.turn;
+  let h='';
+  if(st.phase==='lobby'){
+    h='<div class="card"><h2>أهلاً '+esc(me?me.name:'')+' 👋</h2><div>أنت في الغرفة '+esc(st.code)+'</div>'+playersHtml(st)+'<div class="small">بانتظار المضيف لبدء القرعة...</div></div>';
+  }else if(st.phase==='draw'){
+    h='<div class="draw">🎲 القرعة...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
+  }else if(st.phase==='board'){
+    h='<h2 style="text-align:center">'+(myTurn?'🎯 دورك! اختر مربعاً':'الدور على '+esc(st.players[st.turn].name))+'</h2>'
+      +playersHtml(st)+boardHtml(st,myTurn);
+  }else if(st.phase==='question'||st.phase==='reveal'){
+    const c=st.cur;
+    h=playersHtml(st)+'<div class="timer" id="tmr"></div>'
+      +'<div style="text-align:center;font-size:20px">'+CATS[c.ci]+' • '+c.pts+' نقطة'+(c.golden?' • ⭐ ذهبي ×2':'')+'</div>'
+      +'<div class="q">'+esc(c.q)+'</div><div class="opts">'
+      +c.opts.map((o,i)=>{
+          let cls='opt';if(c.hidden.includes(i))cls+=' hidden';
+          if(st.phase==='reveal'){if(i===c.correct)cls+=' correct';else if(i===c.picked)cls+=' wrong';}
+          return '<button class="'+cls+'" '+(myTurn&&st.phase==='question'?'onclick="sendAnswer('+i+')"':'disabled')+'>'+esc(o)+'</button>';}).join('')+'</div>';
+    if(myTurn&&st.phase==='question'&&me){
+      h+='<div style="text-align:center;margin-top:14px">'
+        +'<button class="ghost" '+(me.help50?'':'disabled')+' onclick="sendHelp(\'50\')">✂️ حذف إجابتين</button>'
+        +'<button class="ghost" '+(me.helpTime?'':'disabled')+' onclick="sendHelp(\'time\')">⏱ +15 ثانية</button></div>';
+    }
+    if(!myTurn&&st.phase==='question')h+='<div style="text-align:center" class="small">'+esc(st.players[st.turn].name)+' يجيب الآن...</div>';
+    if(st.phase==='reveal'){
+      h+='<div class="src">'+(c.picked===c.correct?'✅ صحيحة! +'+c.gained:(c.picked===-1?'⏰ انتهى الوقت':'❌ خاطئة'))
+        +'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>';
+    }
+  }else if(st.phase==='end'){
+    const sorted=[...st.players].sort((a,b)=>b.score-a.score);
+    const medals=['🥇','🥈','🥉'];
+    h='<div class="card"><h2>🏆 النتيجة النهائية</h2><div class="podium">'
+      +sorted.map((p,i)=>(medals[i]||'•')+' '+esc(p.name)+' — '+p.score).join('<br>')+'</div></div>';
+  }
+  app.innerHTML=h;tickTimer(st);
+}
+
+/* ---------- HOME ---------- */
+function showHome(){
+  const room=new URLSearchParams(location.search).get('room')||'';
+  app.innerHTML='<div class="card"><h2>📺 شاشة التلفزيون (المضيف)</h2>'
+    +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button></div>'
+    +'<div class="card"><h2>📱 دخول لاعب من الجوال</h2>'
+    +'<input id="pname" placeholder="اسمك" maxlength="20"><br>'
+    +'<input id="pcode" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="'+esc(room)+'"><br>'
+    +'<button onclick="joinFromForm()">دخول اللعبة</button></div>'
+    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين). القرعة تختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله. الإجابة الصحيحة تُبقي الدور عند صاحبها والخاطئة تنقله لغيره، وفيه مربع ذهبي مضاعف ووسيلتا مساعدة ومكافأة سرعة.</div>';
+}
+function joinFromForm(){
+  const name=$('pname').value.trim(),code=$('pcode').value.trim();
+  if(!name||code.length!==4){alert('أدخل اسمك ورمز الغرفة المكوّن من 4 أرقام');return;}
+  playerJoin(code,name);
+}
+showHome();
+</script>
+</body>
+</html>
