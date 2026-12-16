@@ -4,8 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لعبة الثقافة الشيعية</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#052e16">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/qrcodejs@1.0.0/qrcode.min.js';document.head.appendChild(s)"></script>
 <style>
 *{box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
 body{margin:0;background:radial-gradient(circle at 50% 0,#14532d,#052e16 70%);color:#fff;min-height:100vh}
@@ -13,22 +16,27 @@ body{margin:0;background:radial-gradient(circle at 50% 0,#14532d,#052e16 70%);co
 h1{text-align:center;color:#fbbf24;margin:8px 0;font-size:clamp(28px,5vw,52px)}
 .sub{text-align:center;opacity:.9;margin-bottom:18px}
 .card{background:rgba(255,255,255,.08);border:1px solid rgba(251,191,36,.4);border-radius:18px;padding:20px;margin:14px auto;max-width:760px;text-align:center}
-button{background:#f59e0b;color:#1c1005;border:0;border-radius:12px;padding:14px 26px;font-size:20px;font-weight:700;cursor:pointer;margin:6px}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:#f59e0b;color:#1c1005;border:0;border-radius:12px;padding:14px 26px;font-size:20px;font-weight:700;cursor:pointer;margin:6px}
 button:hover{background:#fbbf24}button:disabled{opacity:.45;cursor:default}
 button.ghost{background:transparent;color:#fbbf24;border:2px solid #f59e0b}
 input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;text-align:center}
 .code{font-size:clamp(48px,10vw,96px);letter-spacing:14px;color:#fbbf24;font-weight:800;direction:ltr}
 #qr{background:#fff;padding:10px;border-radius:12px;display:inline-block}
 .players{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px}
-.player{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 16px;font-size:20px}
-.player.turn{outline:3px solid #fbbf24;background:rgba(251,191,36,.25)}
+.player{background:rgba(255,255,255,.14);border-radius:12px;padding:12px 18px;font-size:clamp(19px,2.6vw,27px);font-weight:700;border:2px solid transparent}
+.player.t0{border-color:#38bdf8}.player.t1{border-color:#fb923c}.player.offline{opacity:.45}
+.teams{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px}
+.team{font-size:clamp(20px,3vw,30px);font-weight:800;border-radius:14px;padding:12px 22px;background:rgba(0,0,0,.35)}
+.team.t0{outline:3px solid #38bdf8}.team.t1{outline:3px solid #fb923c}
+.turnbanner{text-align:center;font-size:clamp(26px,4.5vw,46px);font-weight:800;color:#fde68a;background:rgba(0,0,0,.4);border:2px solid #f59e0b;border-radius:16px;padding:12px;margin:12px auto;max-width:1000px}
+.player.turn{outline:4px solid #fbbf24;background:rgba(251,191,36,.4);transform:scale(1.06)}
 .board{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
 .cat{background:#065f46;border-radius:12px;padding:14px 6px;text-align:center;font-weight:800;font-size:clamp(15px,2.4vw,26px);color:#fde68a}
 .cell{background:#047857;border-radius:12px;padding:clamp(14px,3vw,30px) 4px;text-align:center;font-size:clamp(20px,3.4vw,38px);font-weight:800;cursor:pointer;border:2px solid rgba(251,191,36,.35)}
 .cell:hover{background:#059669}.cell.used{opacity:.18;cursor:default}.cell.golden{border-color:#fbbf24}
 .q{font-size:clamp(26px,4.5vw,48px);font-weight:800;text-align:center;margin:22px 8px;line-height:1.5}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1000px;margin:auto}
-.opt{background:#065f46;border:3px solid rgba(255,255,255,.25);border-radius:16px;padding:20px;font-size:clamp(19px,3vw,30px);font-weight:700;cursor:pointer;text-align:center;color:#fff}
+.opt{touch-action:manipulation;min-height:76px;background:#065f46;border:3px solid rgba(255,255,255,.25);border-radius:16px;padding:20px;font-size:clamp(19px,3vw,30px);font-weight:700;cursor:pointer;text-align:center;color:#fff}
 .opt:hover{background:#047857}.opt.correct{background:#16a34a;border-color:#bbf7d0}.opt.wrong{background:#b91c1c}.opt.hidden{opacity:.15;pointer-events:none}
 .timer{font-size:clamp(34px,6vw,64px);font-weight:800;text-align:center;color:#fbbf24}
 .src{max-width:900px;margin:18px auto;background:rgba(251,191,36,.14);border:1px solid #f59e0b;border-radius:14px;padding:16px;font-size:clamp(17px,2.4vw,24px);line-height:1.7;text-align:center}
@@ -46,7 +54,7 @@ input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;
 <button class="ghost" onclick="toggleFS()">⛶ ملء الشاشة</button>
 </div>
 <h1>🕌 لعبة الثقافة الشيعية</h1>
-<div class="sub">أسئلة من مصادر الشيعة فقط • الشاشة للتلفزيون والاختيارات من الجوال</div>
+<div class="sub">أسئلة من مصادر الشيعة فقط • الشاشة للتلفزيون والاختيارات من الجوال • 100 سؤال • فردي أو فرق • جولة رهان</div>
 <div id="app"></div>
 </div>
 <script>
@@ -103,6 +111,56 @@ const Q=[
 [4,4,"«اللهم كن لوليك الحجة بن الحسن...» هو دعاء؟",["دعاء الفرج","دعاء العهد","دعاء الندبة","دعاء التوسل"],0,"مفاتيح الجنان للشيخ عباس القمي","دعاء الفرج لحفظ الإمام المهدي (عج) وتعجيل فرجه."],
 [4,5,"المناجاة الشعبانية مروية عن؟",["أمير المؤمنين (ع)","الإمام السجاد (ع)","النبي (ص)","الإمام الصادق (ع)"],0,"إقبال الأعمال للسيد ابن طاووس","مناجاة أمير المؤمنين (ع) والأئمة من ولده في شهر شعبان."],
 [4,5,"دعاء السمات يُقرأ في؟",["آخر ساعة من يوم الجمعة","ليلة القدر","فجر عاشوراء","يوم الغدير"],0,"مفاتيح الجنان للشيخ عباس القمي","يُستحب دعاء السمات في آخر ساعة من نهار الجمعة."],
+[0,1,"من هي أم أمير المؤمنين علي بن أبي طالب (عليه السلام)؟",["فاطمة بنت أسد","آمنة بنت وهب","خديجة الكبرى","حليمة السعدية"],0,"الإرشاد للشيخ المفيد","أمه فاطمة بنت أسد، وهي أول هاشمية ولدت هاشمياً."],
+[0,1,"ما كنية الإمام الحسن بن علي (عليه السلام)؟",["أبو عبد الله","أبو محمد","أبو جعفر","أبو إبراهيم"],1,"الإرشاد للشيخ المفيد","كنية الإمام الحسن المجتبى (ع) أبو محمد."],
+[0,2,"الإمام الباقر (عليه السلام) هو؟",["علي بن الحسين","محمد بن علي","جعفر بن محمد","موسى بن جعفر"],1,"الإرشاد للشيخ المفيد","الإمام محمد بن علي الباقر (ع) خامس الأئمة، بقر العلم بقراً."],
+[0,2,"الإمام الكاظم (عليه السلام) هو؟",["علي بن موسى","محمد بن علي","موسى بن جعفر","الحسن بن علي"],2,"الإرشاد للشيخ المفيد","الإمام موسى بن جعفر الكاظم (ع) سابع الأئمة."],
+[0,3,"أين دُفن الإمام علي الهادي (عليه السلام)؟",["بغداد","سامراء","الكوفة","قم"],1,"الإرشاد للشيخ المفيد","دُفن الإمام الهادي (ع) في سامراء، ومرقده مع الإمام العسكري (ع)."],
+[0,3,"والد الإمام الحسن العسكري (عليه السلام) هو؟",["الإمام الجواد (ع)","الإمام الرضا (ع)","الإمام الهادي (ع)","الإمام الكاظم (ع)"],2,"الإرشاد للشيخ المفيد","الإمام العسكري (ع) ابن الإمام علي بن محمد الهادي (ع)."],
+[0,4,"من هو السفير الثاني للإمام المهدي (عجل الله فرجه)؟",["عثمان بن سعيد","محمد بن عثمان","الحسين بن روح","علي بن محمد السمري"],1,"الغيبة للشيخ الطوسي","السفير الثاني محمد بن عثمان بن سعيد العمري."],
+[0,4,"أين دُفن الإمام محمد الجواد (عليه السلام)؟",["سامراء","الكاظمية في بغداد","مشهد","المدينة المنورة"],1,"الإرشاد للشيخ المفيد","دُفن الإمام الجواد (ع) في الكاظمية بجانب جده الإمام الكاظم (ع)."],
+[0,5,"من هو سفير الإمام الحسين (عليه السلام) إلى أهل الكوفة؟",["حبيب بن مظاهر","مسلم بن عقيل","هاني بن عروة","الحر الرياحي"],1,"الإرشاد للشيخ المفيد","أرسل الإمام الحسين (ع) ابن عمه مسلم بن عقيل إلى الكوفة."],
+[0,5,"حامل لواء الإمام الحسين (عليه السلام) في كربلاء هو؟",["علي الأكبر","القاسم بن الحسن","العباس بن علي (ع)","عبد الله الرضيع"],2,"الإرشاد للشيخ المفيد","كان العباس بن علي (ع) صاحب لواء أخيه الحسين (ع) وساقي عطاشى كربلاء."],
+[1,1,"ما أقصر سورة في القرآن الكريم؟",["الإخلاص","الكوثر","العصر","النصر"],1,"مجمع البيان للشيخ الطبرسي","سورة الكوثر أقصر سور القرآن، وهي ثلاث آيات."],
+[1,1,"سورة الإخلاص تتحدث عن؟",["أحكام الصلاة","توحيد الله تعالى","قصص الأنبياء","يوم القيامة"],1,"تفسير الميزان للسيد الطباطبائي","سورة الإخلاص خالصة في توحيد الله ونفي الشريك عنه."],
+[1,2,"آية الكرسي في أي سورة؟",["آل عمران","البقرة","النساء","الأنعام"],1,"مجمع البيان للشيخ الطبرسي","آية الكرسي هي الآية 255 من سورة البقرة، وهي أعظم آيات القرآن."],
+[1,2,"أي سورة تُلقّب بقلب القرآن؟",["يس","الرحمن","الكهف","الملك"],0,"مجمع البيان للشيخ الطبرسي","سورة يس قلب القرآن كما في الروايات."],
+[1,3,"آية أولي الأمر «أطيعوا الله وأطيعوا الرسول وأولي الأمر منكم» في سورة؟",["النساء","المائدة","الأنفال","محمد"],0,"تفسير الميزان للسيد الطباطبائي","الآية 59 من سورة النساء، وأولو الأمر هم الأئمة المعصومون (ع) في روايات أهل البيت."],
+[1,3,"يُستحب قراءة سورة الكهف في؟",["يوم الجمعة","يوم عرفة","ليلة القدر","يوم عاشوراء"],0,"مفاتيح الجنان للشيخ عباس القمي","من أعمال يوم الجمعة قراءة سورة الكهف."],
+[1,4,"آية «كونوا مع الصادقين» في سورة؟",["التوبة","هود","يوسف","العنكبوت"],0,"تفسير الميزان للسيد الطباطبائي","الآية 119 من سورة التوبة، والصادقون هم النبي وأهل بيته (ع) في الروايات."],
+[1,4,"آية «فاسألوا أهل الذكر إن كنتم لا تعلمون» في سورة؟",["النحل","الأنبياء","الزمر","فصلت"],0,"تفسير الميزان للسيد الطباطبائي","الآية 43 من سورة النحل، وأهل الذكر هم أهل البيت (ع) في رواياتهم."],
+[1,5,"آية النور «الله نور السماوات والأرض» في سورة؟",["النور","الحديد","الصف","التغابن"],0,"تفسير الميزان للسيد الطباطبائي","الآية 35 من سورة النور، وفيها مثل نوره في قلب المؤمن وأهل البيت (ع)."],
+[1,5,"آية الخمس «واعلموا أنما غنمتم من شيء فأن لله خمسه» في سورة؟",["الأنفال","التوبة","الحشر","الفتح"],0,"تفسير الميزان للسيد الطباطبائي","الآية 41 من سورة الأنفال، وهي أصل تشريع الخمس."],
+[2,1,"صوم شهر رمضان حكمه؟",["مستحب","واجب","مكروه","مباح"],1,"وسائل الشيعة للحر العاملي","صوم شهر رمضان واجب على المكلف القادر."],
+[2,1,"الغسل الواجب بعد الجنابة يُسمّى؟",["غسل الجمعة","غسل الجنابة","غسل الإحرام","غسل الزيارة"],1,"وسائل الشيعة للحر العاملي","غسل الجنابة واجب للصلاة ونحوها مما يشترط فيه الطهارة."],
+[2,2,"يُستحب السجود على؟",["الفراش","التربة من الأرض","الورق المزخرف","الذهب"],1,"وسائل الشيعة للحر العاملي","السجود على الأرض وما أنبتته غير المأكول والملبوس، وأفضله تربة الإمام الحسين (ع)."],
+[2,2,"القنوت في الصلاة حكمه عند الشيعة؟",["واجب","مستحب","محرّم","مبطل"],1,"وسائل الشيعة للحر العاملي","يُستحب القنوت في الركعة الثانية قبل الركوع."],
+[2,3,"زكاة الفطرة مقدارها عن كل شخص؟",["نصف صاع","صاع واحد من الطعام","صاعان","ربع صاع"],1,"وسائل الشيعة للحر العاملي","زكاة الفطرة صاع من الطعام عن كل نفس، أو قيمته."],
+[2,3,"الخمس يُقسّم إلى؟",["سهم واحد","سهم الإمام وسهم السادة","ثلاثة أسهم","أربعة أسهم"],1,"وسائل الشيعة للحر العاملي","نصف الخمس سهم الإمام (عج) ونصفه للسادة الفقراء."],
+[2,4,"الاعتكاف يكون في؟",["البيت","المسجد الجامع","المدرسة","السوق"],1,"وسائل الشيعة للحر العاملي","يشترط في الاعتكاف أن يكون في مسجد جامع."],
+[2,4,"الحج يجب على؟",["كل إنسان ولو فقيراً","المستطيع مالياً وبدنياً","الأغنياء فقط دون غيرهم","من بلغ الستين"],1,"وسائل الشيعة للحر العاملي","وجوب الحج مشروط بالاستطاعة."],
+[2,5,"صلاة الوحشة تُصلّى؟",["ليلة دفن الميت","يوم العيد","ليلة القدر","عند الكسوف"],0,"مفاتيح الجنان للشيخ عباس القمي","تُصلّى صلاة الوحشة (صلاة ليلة الدفن) ركعتين هدية للميت."],
+[2,5,"يُغسّل الميت بثلاثة أغسال هي؟",["ماء فقط ثلاثاً","ماء السدر وماء الكافور والماء القراح","ماء الورد والعطر والماء","ماء البحر والماء العذب والماء المقطر"],1,"وسائل الشيعة للحر العاملي","أغسال الميت: بماء السدر، ثم ماء الكافور، ثم الماء القراح."],
+[3,1,"هاجر النبي (صلى الله عليه وآله) إلى المدينة في سنة؟",["الأولى للهجرة","الثانية للهجرة","الخامسة للهجرة","العاشرة للهجرة"],0,"الإرشاد للشيخ المفيد","كانت الهجرة النبوية إلى المدينة المنورة بداية التاريخ الهجري."],
+[3,1,"غزوة بدر الكبرى وقعت في سنة؟",["1 هـ","2 هـ","3 هـ","5 هـ"],1,"الإرشاد للشيخ المفيد","وقعت بدر في شهر رمضان سنة 2 هجرية."],
+[3,2,"استشهد حمزة بن عبد المطلب في غزوة؟",["بدر","أحد","الخندق","خيبر"],1,"الإرشاد للشيخ المفيد","استشهد حمزة سيد الشهداء (رض) في غزوة أحد سنة 3 هـ."],
+[3,2,"من أشار بحفر الخندق حول المدينة؟",["علي بن أبي طالب (ع)","سلمان الفارسي","أبو ذر الغفاري","عمار بن ياسر"],1,"بحار الأنوار للعلامة المجلسي","أشار سلمان المحمدي بحفر الخندق في غزوة الأحزاب."],
+[3,3,"معركة الجمل وقعت قرب مدينة؟",["الكوفة","البصرة","دمشق","المدينة"],1,"الإرشاد للشيخ المفيد","وقعت معركة الجمل سنة 36 هـ قرب البصرة وانتصر فيها أمير المؤمنين (ع)."],
+[3,3,"معركة النهروان كانت ضد؟",["الروم","الخوارج","الفرس","قريش"],1,"الإرشاد للشيخ المفيد","قاتل أمير المؤمنين (ع) الخوارج في النهروان سنة 38 هـ."],
+[3,4,"ثورة التوابين بقيادة سليمان بن صرد انتهت في؟",["عين الوردة","كربلاء","الكوفة","حلب"],0,"بحار الأنوار للعلامة المجلسي","استشهد التوابون في عين الوردة سنة 65 هـ طالبين بدم الحسين (ع)."],
+[3,4,"ثار زيد بن علي بن الحسين (عليه السلام) في الكوفة سنة؟",["95 هـ","122 هـ","145 هـ","169 هـ"],1,"مقاتل الطالبيين لأبي الفرج الأصفهاني","استشهد زيد الشهيد في الكوفة سنة 122 هـ."],
+[3,5,"بدأت الغيبة الصغرى للإمام المهدي (عجل الله فرجه) سنة؟",["255 هـ","260 هـ","329 هـ","400 هـ"],1,"الغيبة للشيخ الطوسي","بدأت الغيبة الصغرى بعد شهادة الإمام العسكري (ع) سنة 260 هـ."],
+[3,5,"أول من زار قبر الإمام الحسين (عليه السلام) في الأربعين هو؟",["المختار الثقفي","جابر بن عبد الله الأنصاري","سليمان بن صرد","حبيب بن مظاهر"],1,"بحار الأنوار للعلامة المجلسي","وصل جابر بن عبد الله الأنصاري إلى كربلاء يوم الأربعين وزار قبر الحسين (ع)."],
+[4,1,"زيارة الأربعين تكون في؟",["10 محرم","20 صفر","1 رجب","15 شعبان"],1,"مفاتيح الجنان للشيخ عباس القمي","زيارة الأربعين في العشرين من صفر، وهي من علامات المؤمن."],
+[4,1,"دعاء العهد يُقرأ عادة في؟",["صباح كل يوم","ليلة الجمعة فقط","يوم عرفة","ليلة عاشوراء"],0,"مفاتيح الجنان للشيخ عباس القمي","يُستحب قراءة دعاء العهد صباحاً لتجديد العهد مع الإمام المهدي (عج)."],
+[4,2,"دعاء الصباح المشهور «يا من دلع لسان الصباح» مروي عن؟",["أمير المؤمنين (ع)","الإمام السجاد (ع)","النبي (ص)","الإمام الصادق (ع)"],0,"مفاتيح الجنان للشيخ عباس القمي","دعاء الصباح من أدعية أمير المؤمنين علي بن أبي طالب (ع)."],
+[4,2,"دعاء المشلول علّمه أمير المؤمنين (ع) لشاب؟",["أصابه الشلل فشُفي","فقد بصره","خسر ماله","ضاع في الصحراء"],0,"مفاتيح الجنان للشيخ عباس القمي","علّمه الإمام علي (ع) شاباً مشلولاً فعوفي ببركته."],
+[4,3,"دعاء الجوشن الكبير يُقرأ في؟",["ليالي القدر في رمضان","يوم عاشوراء","ليلة النصف من شعبان فقط","يوم الغدير"],0,"مفاتيح الجنان للشيخ عباس القمي","يُستحب دعاء الجوشن الكبير في ليالي شهر رمضان وليالي القدر."],
+[4,3,"دعاء الافتتاح يُقرأ في؟",["ليالي شهر رمضان","أسحار رمضان","يوم عرفة","ليلة الجمعة"],0,"إقبال الأعمال للسيد ابن طاووس","دعاء الافتتاح مروي عن الإمام المهدي (عج) ويُقرأ في ليالي رمضان."],
+[4,4,"زيارة أمين الله مروية عن أي إمام؟",["الإمام السجاد (ع)","الإمام الباقر (ع)","الإمام الرضا (ع)","الإمام الجواد (ع)"],0,"كامل الزيارات لابن قولويه","روى جابر الجعفي زيارة أمين الله عن الإمام زين العابدين (ع) عند قبر أمير المؤمنين."],
+[4,4,"دعاء مكارم الأخلاق من أدعية؟",["الصحيفة السجادية","دعاء كميل","دعاء الندبة","دعاء السمات"],0,"الصحيفة السجادية للإمام زين العابدين (ع)","دعاء مكارم الأخلاق هو الدعاء العشرون من الصحيفة السجادية."],
+[4,5,"زيارة الناحية المقدسة مروية عن؟",["الإمام المهدي (عجل الله فرجه)","الإمام الصادق (ع)","الإمام الهادي (ع)","الإمام الكاظم (ع)"],0,"مفاتيح الجنان للشيخ عباس القمي","خرجت زيارة الناحية المقدسة من الناحية المقدسة للإمام الحجة (عج) في رثاء جده الحسين (ع)."],
+[4,5,"دعاء علقمة يُقرأ بعد؟",["زيارة عاشوراء","دعاء كميل","زيارة الأربعين","دعاء الندبة"],0,"مفاتيح الجنان للشيخ عباس القمي","دعاء علقمة المعروف بـ«يا الله يا الله» يُقرأ بعد زيارة عاشوراء."],
 ];
 const $=id=>document.getElementById(id);
 const app=$('app');
@@ -114,61 +172,138 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- HOST ---------- */
-let H=null;
-function hostCreate(){
-  const code=String(Math.floor(1000+Math.random()*9000));
+const VERSION='2.0';
+let H=null, wakeLock=null;
+async function keepAwake(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&H)keepAwake();});
+function arErr(t){return {'peer-unavailable':'تعذّر الاتصال بالغرفة. تأكد من الرمز وأن شاشة التلفزيون مفتوحة.','network':'انقطع الاتصال بالشبكة. تحقق من الإنترنت وحاول مجدداً.','server-error':'تعذّر الاتصال بخادم الربط مؤقتاً. حاول بعد قليل.','socket-error':'انقطع الاتصال. جارٍ المحاولة مجدداً...','socket-closed':'أُغلق الاتصال. جارٍ المحاولة مجدداً...','unavailable-id':'رمز الغرفة مستخدم، جارٍ اختيار رمز آخر...','browser-incompatible':'المتصفح لا يدعم الاتصال المباشر. جرّب متصفحاً أحدث.','invalid-id':'رمز الغرفة غير صحيح.','disconnected':'انقطع الاتصال. جارٍ إعادة الاتصال...'}[t]||'حدث خطأ في الاتصال. حاول مجدداً.';}
+function cleanName(n){return String(n||'').replace(/[<>&"'`\\]/g,'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,20);}
+function teamScore(st,t){return st.players.filter(p=>p.team===t).reduce((a,p)=>a+p.score,0);}
+function hostCreate(saved){
+  if(typeof Peer==='undefined'){app.innerHTML='<div class="card">تعذّر تحميل مكوّن الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.<br><button onclick="location.reload()">تحديث</button></div>';return;}
+  const code=saved?saved.code:String(Math.floor(1000+Math.random()*9000));
   const peer=new Peer('shiaquiz-'+code);
-  H={code,peer,conns:{},phase:'lobby',players:[],turn:0,duration:30,
-     board:null,used:new Set(),golden:null,cur:null,deadline:0,timer:null,seq:0};
-  peer.on('open',()=>renderHost());
-  peer.on('error',e=>{if(e.type==='unavailable-id'){hostCreate();}else app.innerHTML='<div class="card">خطأ في الاتصال: '+esc(e.type)+'<br><button onclick="location.reload()">حاول مجدداً</button></div>';});
+  H={code,peer,conns:{},phase:saved?saved.phase:'lobby',players:[],turn:saved?saved.turn:0,
+     duration:saved?saved.duration:30,mode:saved?saved.mode:'solo',
+     board:null,used:new Set(saved?saved.used:[]),golden:saved?saved.golden:null,
+     cur:null,deadline:0,timer:null,seq:0,wagerDone:!!(saved&&saved.wagerDone),drawIdx:0};
+  if(saved){
+    H.players=saved.players.map(p=>({...p,id:null,online:false,lastSeen:0}));
+    if(saved.board)H.board=saved.board.map(col=>col.map(i=>Q[i]));
+    if(saved.cur&&H.board){const c=saved.cur;H.cur={ci:c.ci,li:c.li,q:H.board[c.ci][c.li],pts:c.pts,golden:c.golden,hidden:c.hidden||[],picked:-1,seq:++H.seq,final:!!c.final,answers:{},paused:true,remain:c.remain||H.duration*1000,graceUntil:Date.now()+25000};}
+    if(H.phase==='draw')H.phase='board';
+  }
+  peer.on('open',()=>{keepAwake();renderHost();});
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&!saved){hostCreate();}else if(H&&H.phase==='lobby'&&!H.players.length){app.innerHTML='<div class="card">'+arErr(e.type)+'<br><button onclick="location.reload()">حاول مجدداً</button></div>';}});
   peer.on('connection',c=>{
     c.on('data',d=>hostMsg(c,d));
-    c.on('close',()=>{const p=H.players.find(p=>p.id===c.peer);if(p)p.online=false;broadcast();renderHost();});
+    c.on('close',()=>playerGone(c.peer));
   });
+  clearInterval(H.hb);
+  H.hb=setInterval(heartbeat,4000);
   app.innerHTML='<div class="card">جاري إنشاء الغرفة...</div>';
+  if(saved)setTimeout(()=>{renderHost();broadcast();},600);
+}
+function saveHost(){
+  if(!H)return;
+  try{localStorage.setItem('shiaquiz-host',JSON.stringify({code:H.code,mode:H.mode,duration:H.duration,turn:H.turn,
+    phase:H.phase,used:[...H.used],golden:H.golden,wagerDone:H.wagerDone,
+    board:H.board?H.board.map(col=>col.map(q=>Q.indexOf(q))):null,
+    players:H.players.map(p=>({name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,team:p.team,wager:p.wager||0,wagerSet:!!p.wagerSet})),
+    cur:H.cur?{ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,final:H.cur.final,remain:H.cur.paused?H.cur.remain:Math.max(0,H.deadline-Date.now())}:null}));}catch(e){}
+}
+function heartbeat(){
+  if(!H)return;const now=Date.now();let changed=false;
+  Object.values(H.conns).forEach(c=>{try{c.send({t:'ping',now});}catch(e){}});
+  H.players.forEach(p=>{if(p.online&&now-(p.lastSeen||0)>12000){p.online=false;changed=true;onPlayerOffline(p);}});
+  if(H.cur&&H.cur.paused&&now>H.cur.graceUntil){
+    if(H.cur.final)revealFinal();else reveal(-1);
+    return;
+  }
+  if(changed){broadcast();renderHost();}
+}
+function playerGone(peerId){
+  if(!H)return;const p=H.players.find(p=>p.id===peerId);
+  if(p&&p.online){p.online=false;onPlayerOffline(p);broadcast();renderHost();}
+}
+function onPlayerOffline(p){
+  if(!H.cur||H.cur.paused)return;
+  const turnP=H.players[H.turn];
+  if((H.phase==='question'&&turnP&&turnP.name===p.name)||H.phase==='final')pauseQuestion();
+}
+function pauseQuestion(){
+  if(!H.cur||H.cur.paused)return;
+  H.cur.remain=Math.max(1000,H.deadline-Date.now());
+  H.cur.paused=true;H.cur.graceUntil=Date.now()+25000;
+  clearInterval(H.timer);beep(330,.25);
+}
+function resumeQuestion(){
+  if(!H.cur||!H.cur.paused)return;
+  H.cur.paused=false;H.deadline=Date.now()+H.cur.remain;
+  clearInterval(H.timer);
+  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);if(H.cur.final)revealFinal();else reveal(-1);}},250);
 }
 function newBoard(){
   H.board=CATS.map((_,ci)=>[1,2,3,4,5].map(lv=>{
     const pool=Q.filter(q=>q[0]===ci&&q[1]===lv);
     return pool[Math.floor(Math.random()*pool.length)];
   }));
-  H.used=new Set();
+  H.used=new Set();H.wagerDone=false;
+  H.players.forEach(p=>{p.wager=0;p.wagerSet=false;});
   H.golden=Math.floor(Math.random()*5)+'-'+Math.floor(Math.random()*5);
 }
 function hostMsg(c,d){
   if(!d||!d.t)return;
   if(d.t==='join'){
-    const name=String(d.name||'').trim().slice(0,20);
-    if(!name)return;
-    let p=H.players.find(p=>p.id===c.peer);
-    if(!p){
-      if(H.players.length>=8){c.send({t:'err',msg:'الغرفة ممتلئة (8 لاعبين)'});return;}
-      if(H.players.some(p=>p.name===name)){c.send({t:'err',msg:'الاسم مستخدم، اختر اسماً آخر'});return;}
-      p={id:c.peer,name,score:0,streak:0,correct:0,help50:true,helpTime:true,online:true};
+    const name=cleanName(d.name);
+    if(!name){c.send({t:'err',msg:'أدخل اسماً صحيحاً.'});return;}
+    let p=H.players.find(p=>p.name===name);
+    if(p){
+      const stale=Date.now()-(p.lastSeen||0)>6000;
+      if(p.online&&p.id!==c.peer&&!stale){c.send({t:'err',msg:'الاسم مستخدم من لاعب متصل الآن، اختر اسماً آخر.'});return;}
+      p.id=c.peer;p.online=true;p.lastSeen=Date.now();
+    }else{
+      if(H.players.length>=8){c.send({t:'err',msg:'الغرفة ممتلئة (8 لاعبين).'});return;}
+      const team=H.players.filter(x=>x.team===0).length<=H.players.filter(x=>x.team===1).length?0:1;
+      p={id:c.peer,name,score:0,streak:0,correct:0,help50:true,helpTime:true,online:true,team,lastSeen:Date.now(),wager:0,wagerSet:false};
       H.players.push(p);beep(880,.15);
-    } else p.online=true;
+    }
     H.conns[c.peer]=c;
-    c.send({t:'joined',id:c.peer});
+    c.send({t:'joined',id:c.peer,name:p.name});
+    if(H.cur&&H.cur.paused){
+      const turnP=H.players[H.turn];
+      if(H.cur.final||(turnP&&turnP.name===p.name))resumeQuestion();
+    }
     broadcast();renderHost();return;
   }
   const p=H.players.find(p=>p.id===c.peer);
   if(!p)return;
+  p.lastSeen=Date.now();if(!p.online){p.online=true;broadcast();renderHost();}
+  if(d.t==='pong')return;
   const myTurn=H.players[H.turn]&&H.players[H.turn].id===p.id;
-  if(d.t==='pick'&&H.phase==='board'&&myTurn)pickCell(d.ci,d.li);
-  if(d.t==='answer'&&H.phase==='question'&&myTurn)answerQ(d.idx);
-  if(d.t==='help'&&H.phase==='question'&&myTurn)useHelp(p,d.kind);
+  if(d.t==='pick'&&H.phase==='board'&&myTurn)pickCell(d.ci,d.li,false);
+  if(d.t==='answer'&&d.seq===H.seq){
+    if(H.phase==='question'&&myTurn&&!H.cur.paused)answerQ(d.idx);
+    else if(H.phase==='final'&&!H.cur.paused)finalAnswer(p,d.idx);
+  }
+  if(d.t==='help'&&H.phase==='question'&&myTurn&&!H.cur.paused)useHelp(p,d.kind);
+  if(d.t==='wager'&&H.phase==='wager'){
+    const max=Math.max(0,p.score);
+    p.wager=Math.max(0,Math.min(max,Math.floor(+d.amount||0)));
+    p.wagerSet=true;beep(990,.12);broadcast();renderHost();
+  }
 }
-function pickCell(ci,li){
+function pickCell(ci,li,final){
   const key=ci+'-'+li;
   if(H.used.has(key))return;
   H.used.add(key);
   const q=H.board[ci][li];
-  H.cur={ci,li,q,pts:(li+1)*100,golden:key===H.golden,hidden:[],picked:-1};
-  H.phase='question';
+  H.cur={ci,li,q,pts:(li+1)*100,golden:key===H.golden,hidden:[],picked:-1,seq:++H.seq,final:!!final,answers:{},paused:false};
+  H.phase=final?'final':'question';
   H.deadline=Date.now()+H.duration*1000;
   clearInterval(H.timer);
-  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);reveal(-1);}},250);
+  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);if(final)revealFinal();else reveal(-1);}},250);
   beep(660,.15);broadcast();renderHost();
 }
 function useHelp(p,kind){
@@ -179,31 +314,79 @@ function useHelp(p,kind){
   broadcast();renderHost();
 }
 function answerQ(idx){
-  if(H.cur.hidden.includes(idx))return;
+  if(!H.cur||H.cur.picked!==-1||H.cur.hidden.includes(idx))return;
   clearInterval(H.timer);reveal(idx);
 }
+function speedBonus(pts){
+  const remain=Math.max(0,H.deadline-Date.now())/1000;
+  return Math.round(pts*0.5*Math.min(1,remain/H.duration));
+}
 function reveal(idx){
+  if(!H.cur||H.phase==='reveal')return;
   const p=H.players[H.turn],q=H.cur.q;
-  H.cur.picked=idx;H.phase='reveal';
-  let gained=0;
+  H.cur.picked=idx;H.phase='reveal';H.cur.paused=false;
+  let gained=0,bonus=0;
   if(idx===q[4]){
-    const remain=Math.max(0,H.deadline-Date.now())/1000;
-    const bonus=Math.round(H.cur.pts*0.5*Math.min(1,remain/H.duration));
+    bonus=speedBonus(H.cur.pts);
     gained=(H.cur.pts+bonus)*(H.cur.golden?2:1);
     p.score+=gained;p.streak++;p.correct++;beep(1046,.3);
   }else{p.streak=0;beep(220,.35);}
-  H.cur.gained=gained;
+  H.cur.gained=gained;H.cur.bonus=bonus;
   broadcast();renderHost();
 }
+function finalAnswer(p,idx){
+  if(H.cur.answers[p.name]!==undefined)return;
+  H.cur.answers[p.name]=idx;beep(700,.08);
+  const online=H.players.filter(x=>x.online);
+  if(online.length&&online.every(x=>H.cur.answers[x.name]!==undefined)){clearInterval(H.timer);revealFinal();return;}
+  broadcast();renderHost();
+}
+function revealFinal(){
+  if(!H.cur||H.phase==='reveal')return;
+  clearInterval(H.timer);
+  const q=H.cur.q;H.phase='reveal';H.cur.paused=false;H.cur.picked=-2;
+  const bonus=speedBonus(H.cur.pts);H.cur.bonus=bonus;
+  H.cur.results=H.players.map(p=>{
+    const idx=H.cur.answers[p.name];
+    let delta=0;
+    if(idx===q[4]){delta=(p.wager||0)+bonus;p.streak++;p.correct++;}
+    else{delta=-(p.wager||0);p.streak=0;}
+    p.score+=delta;
+    return {name:p.name,idx:idx===undefined?-1:idx,wager:p.wager||0,delta,team:p.team};
+  });
+  H.cur.gained=0;beep(1046,.4);
+  broadcast();renderHost();
+}
+function startWager(){
+  H.phase='wager';H.cur=null;
+  H.players.forEach(p=>{if(p.score<=0){p.wager=0;p.wagerSet=true;}});
+  broadcast();renderHost();
+}
+function startFinal(){
+  H.wagerDone=true;
+  for(let li=0;li<5;li++)for(let ci=0;ci<5;ci++)
+    if(!H.used.has(ci+'-'+li)){pickCell(ci,li,true);return;}
+  H.phase='end';broadcast();renderHost();
+}
 function nextTurn(correct){
-  if(!correct)H.turn=(H.turn+1)%H.players.length;
-  H.cur=null;
-  H.phase=H.used.size>=25?'end':'board';
+  if(H.used.size>=25){H.cur=null;H.phase='end';broadcast();renderHost();return;}
+  if(H.used.size===24&&!H.wagerDone){startWager();return;}
+  if(H.mode==='teams'){
+    const curTeam=H.players[H.turn]?H.players[H.turn].team:0;
+    for(let k=1;k<=H.players.length;k++){
+      const i=(H.turn+k)%H.players.length;
+      if(H.players[i].team!==curTeam){H.turn=i;break;}
+    }
+  }else if(!correct){
+    H.turn=(H.turn+1)%H.players.length;
+  }
+  H.cur=null;H.phase='board';
   broadcast();renderHost();
 }
 function startDraw(){
   if(H.players.length<1)return;
-  H.phase='draw';newBoard();
+  if(H.mode==='teams'&&H.players.length<2){alert('وضع الفرق يحتاج لاعبين على الأقل.');return;}
+  H.phase='draw';newBoard();keepAwake();
   let n=0;const total=18+Math.floor(Math.random()*10);
   const iv=setInterval(()=>{
     H.drawIdx=Math.floor(Math.random()*H.players.length);
@@ -213,19 +396,25 @@ function startDraw(){
   broadcast();renderHost();
 }
 function publicState(){
-  const s={t:'state',phase:H.phase,code:H.code,duration:H.duration,turn:H.turn,
-    players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online})),
+  const s={t:'state',phase:H.phase,code:H.code,duration:H.duration,turn:H.turn,mode:H.mode,hostNow:Date.now(),
+    players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online,team:p.team,wagerSet:!!p.wagerSet})),
     used:[...H.used],drawIdx:H.drawIdx};
   if(H.cur){const q=H.cur.q;
-    s.cur={ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,
-      q:q[2],opts:q[3],deadline:H.deadline};
-    if(H.phase==='reveal'){s.cur.correct=q[4];s.cur.picked=H.cur.picked;s.cur.gained=H.cur.gained;s.cur.source=q[5];s.cur.explain=q[6];}
+    s.cur={ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,seq:H.cur.seq,
+      final:H.cur.final,paused:!!H.cur.paused,remain:H.cur.paused?H.cur.remain:Math.max(0,H.deadline-Date.now()),
+      answered:Object.keys(H.cur.answers||{}),q:q[2],opts:q[3],deadline:H.deadline};
+    if(H.phase==='reveal'){s.cur.correct=q[4];s.cur.picked=H.cur.picked;s.cur.gained=H.cur.gained;s.cur.bonus=H.cur.bonus||0;s.cur.results=H.cur.results||null;s.cur.source=q[5];s.cur.explain=q[6];}
   }
   return s;
 }
-function broadcast(){const s=publicState();Object.values(H.conns).forEach(c=>{try{c.send(s);}catch(e){}});}
+function broadcast(){const s=publicState();Object.values(H.conns).forEach(c=>{try{c.send(s);}catch(e){}});saveHost();}
 function playersHtml(st){
-  return '<div class="players">'+st.players.map((p,i)=>'<div class="player'+(i===st.turn&&(st.phase==='board'||st.phase==='question')?' turn':'')+'">'+esc(p.name)+' • '+p.score+(p.streak>=2?' 🔥'+p.streak:'')+'</div>').join('')+'</div>';
+  let h='';
+  if(st.mode==='teams'){
+    h+='<div class="teams"><div class="team t0">🔵 الفريق الأول: '+teamScore(st,0)+' نقطة</div><div class="team t1">🟠 الفريق الثاني: '+teamScore(st,1)+' نقطة</div></div>';
+  }
+  h+='<div class="players">'+st.players.map((p,i)=>'<div class="player t'+p.team+(i===st.turn&&(st.phase==='board'||st.phase==='question')?' turn':'')+(p.online?'':' offline')+'">'+(p.online?'🟢':'🔴')+' '+esc(p.name)+' • '+p.score+(p.streak>=2?' 🔥'+p.streak:'')+'</div>').join('')+'</div>';
+  return h;
 }
 function boardHtml(st,clickable){
   let h='<div class="board">'+CATS.map(c=>'<div class="cat">'+c+'</div>').join('');
@@ -235,6 +424,16 @@ function boardHtml(st,clickable){
   }
   return h+'</div>';
 }
+function revealHtml(st){
+  const c=st.cur;let head;
+  if(c.final){
+    head='🏁 نتيجة جولة الرهان<br>'+(c.results||[]).map(r=>esc(r.name)+': '+(r.idx===c.correct?'✅':'❌')+' رهان '+r.wager+' ← '+(r.delta>=0?'+':'')+r.delta).join('<br>')
+      +'<br><span class="small">الصحيح يكسب رهانه + مكافأة سرعة '+c.bonus+'، والخاطئ يخسر رهانه.</span>';
+  }else if(c.picked===c.correct){
+    head='✅ إجابة صحيحة! '+c.pts+' + '+c.bonus+' مكافأة سرعة'+(c.golden?' × 2 مربع ذهبي':'')+' = +'+c.gained+' نقطة';
+  }else head=(c.picked===-1?'⏰ انتهى الوقت!':'❌ إجابة خاطئة');
+  return '<div class="src">'+head+'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>';
+}
 function renderHost(){
   if(!H)return;const st=publicState();let h='';
   if(st.phase==='lobby'){
@@ -242,133 +441,205 @@ function renderHost(){
     h='<div class="card"><div>رمز الغرفة</div><div class="code">'+H.code+'</div><div id="qr"></div>'
       +'<div class="small">ادخل من جوالك على نفس الرابط وأدخل الرمز، أو امسح الرمز</div>'
       +playersHtml(st)
+      +'<label>نمط اللعب: <select id="mode" onchange="H.mode=this.value;broadcast();renderHost()">'
+      +'<option value="solo"'+(H.mode==='solo'?' selected':'')+'>فردي</option>'
+      +'<option value="teams"'+(H.mode==='teams'?' selected':'')+'>فرق (فريقان)</option></select></label><br>'
       +'<label>مدة السؤال: <select id="dur" onchange="H.duration=+this.value;broadcast()">'
-      +[15,30,45].map(d=>'<option '+(d===30?'selected':'')+' value="'+d+'">'+d+' ثانية</option>').join('')+'</select></label><br>'
+      +[15,30,45].map(d=>'<option '+(d===H.duration?'selected':'')+' value="'+d+'">'+d+' ثانية</option>').join('')+'</select></label><br>'
       +'<button '+(st.players.length?'':'disabled')+' onclick="startDraw()">🎲 ابدأ القرعة</button>'
       +(st.players.length?'':'<div class="small">بانتظار انضمام اللاعبين...</div>')+'</div>';
     app.innerHTML=h;
-    try{new QRCode($('qr'),{text:link,width:170,height:170});}catch(e){}
+    try{if(typeof QRCode!=='undefined')new QRCode($('qr'),{text:link,width:170,height:170});else $('qr').textContent=link;}catch(e){$('qr').textContent=link;}
     return;
   }
   if(st.phase==='draw'){
     h='<div class="draw">🎲 القرعة تختار من يبدأ...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
   }else if(st.phase==='board'){
-    h='<h2 style="text-align:center">الدور على: '+esc(st.players[st.turn].name)+'</h2>'+playersHtml(st)+boardHtml(st,false)
+    h='<div class="turnbanner">🎯 الدور على: '+esc(st.players[st.turn].name)+'</div>'+playersHtml(st)+boardHtml(st,false)
       +'<div style="text-align:center"><button class="ghost" onclick="endGame()">إنهاء اللعبة</button></div>';
-  }else if(st.phase==='question'||st.phase==='reveal'){
+  }else if(st.phase==='wager'){
+    const done=st.players.filter(p=>p.wagerSet).length;
+    h='<div class="turnbanner">🏁 جولة الرهان الأخيرة</div>'+playersHtml(st)
+      +'<div class="card">يراهن كل لاعب من جواله بجزء من نقاطه على السؤال الأخير، ويجيب الجميع.<br>راهن حتى الآن: '+done+' من '+st.players.length
+      +'<br><button onclick="startFinal()">ابدأ السؤال الأخير</button></div>';
+  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'){
     const c=st.cur;
     h=playersHtml(st)
       +'<div class="timer" id="tmr"></div>'
-      +'<div style="text-align:center;font-size:22px">'+CATS[c.ci]+' • '+c.pts+' نقطة'+(c.golden?' • ⭐ مربع ذهبي: النقاط مضاعفة!':'')+' • الدور: '+esc(st.players[st.turn].name)+'</div>'
+      +'<div class="turnbanner">'+(c.final?'🏁 السؤال الأخير — يجيب الجميع!':'🎯 الدور: '+esc(st.players[st.turn].name))+'</div>'
+      +'<div style="text-align:center;font-size:24px">'+CATS[c.ci]+' • '+c.pts+' نقطة'+(c.golden?' • ⭐ مربع ذهبي: النقاط مضاعفة!':'')+'</div>'
+      +(c.paused?'<div class="src">⏸ توقّف المؤقت لانقطاع الاتصال، بانتظار عودة اللاعب...</div>':'')
       +'<div class="q">'+esc(c.q)+'</div><div class="opts">'
       +c.opts.map((o,i)=>{
           let cls='opt';if(c.hidden.includes(i))cls+=' hidden';
           if(st.phase==='reveal'){if(i===c.correct)cls+=' correct';else if(i===c.picked)cls+=' wrong';}
           return '<div class="'+cls+'">'+esc(o)+'</div>';}).join('')+'</div>';
     if(st.phase==='reveal'){
-      h+='<div class="src">'+(c.picked===c.correct?'✅ إجابة صحيحة! +'+c.gained+' نقطة':(c.picked===-1?'⏰ انتهى الوقت!':'❌ إجابة خاطئة'))
-        +'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>'
-        +'<div style="text-align:center"><button onclick="nextTurn('+(c.picked===c.correct)+')">'+(H.used.size>=25?'النتيجة النهائية':'السؤال التالي')+'</button></div>';
+      h+=revealHtml(st)
+        +'<div style="text-align:center"><button onclick="nextTurn('+(c.picked===c.correct)+')">'+(H.used.size>=25?'النتيجة النهائية':(H.used.size===24?'جولة الرهان 🏁':'السؤال التالي'))+'</button></div>';
     }
   }else if(st.phase==='end'){
     const sorted=[...st.players].sort((a,b)=>b.score-a.score);
     const medals=['🥇','🥈','🥉'];
-    h='<div class="card"><h2>🏆 النتيجة النهائية</h2><div class="podium">'
+    h='<div class="card"><h2>🏆 النتيجة النهائية</h2>';
+    if(st.mode==='teams')h+='<div class="podium">'+(teamScore(st,0)===teamScore(st,1)?'🤝 تعادل الفريقين!':(teamScore(st,0)>teamScore(st,1)?'🔵 فاز الفريق الأول!':'🟠 فاز الفريق الثاني!'))+'<br>🔵 '+teamScore(st,0)+' — 🟠 '+teamScore(st,1)+'</div>';
+    h+='<div class="podium">'
       +sorted.map((p,i)=>(medals[i]||'•')+' '+esc(p.name)+' — '+p.score+' نقطة ('+p.correct+' إجابة صحيحة)').join('<br>')
       +'</div><button onclick="startDraw()">🔄 جولة جديدة</button></div>';
   }
   app.innerHTML=h;tickTimer(st);
 }
-function endGame(){H.phase='end';broadcast();renderHost();}
-let tickIv=null;
+function endGame(){clearInterval(H.timer);H.phase='end';H.cur=null;broadcast();renderHost();}
+let tickIv=null, clockOffset=0;
 function tickTimer(st){
   clearInterval(tickIv);
-  if(!st.cur||st.phase!=='question')return;
+  if(!st.cur||(st.phase!=='question'&&st.phase!=='final'))return;
   const upd=()=>{const el=$('tmr');if(!el){clearInterval(tickIv);return;}
-    const s=Math.max(0,Math.ceil((st.cur.deadline-Date.now())/1000));
+    if(st.cur.paused){el.textContent='⏸ '+Math.ceil(st.cur.remain/1000);return;}
+    const s=Math.max(0,Math.ceil((st.cur.deadline-clockOffset-Date.now())/1000));
     el.textContent='⏱ '+s;if(s<=5&&s>0)beep(1200,.05);};
-  upd();tickIv=setInterval(upd,500);
+  upd();tickIv=setInterval(upd,250);
 }
 
 /* ---------- PLAYER ---------- */
 let P=null;
-function playerJoin(code,name){
+function playerJoin(code,name,isRetry){
+  if(typeof Peer==='undefined'){app.innerHTML='<div class="card">تعذّر تحميل مكوّن الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.<br><button onclick="location.reload()">تحديث</button></div>';return;}
+  name=cleanName(name);
+  try{localStorage.setItem('shiaquiz-player',JSON.stringify({code,name}));}catch(e){}
   const peer=new Peer();
-  P={peer,conn:null,me:null,state:null};
-  app.innerHTML='<div class="card">جاري الاتصال بالغرفة '+esc(code)+'...</div>';
+  P={peer,conn:null,me:null,name,code,state:P&&P.state,lastMsg:Date.now(),retry:isRetry?(P?P.retry+1:1):0,answeredSeq:-1,dead:false};
+  if(!isRetry)app.innerHTML='<div class="card">جاري الاتصال بالغرفة '+esc(code)+'...</div>';
   peer.on('open',()=>{
     const conn=peer.connect('shiaquiz-'+code,{reliable:true});
     P.conn=conn;
-    conn.on('open',()=>conn.send({t:'join',name}));
+    conn.on('open',()=>{conn.send({t:'join',name});});
     conn.on('data',d=>{
-      if(d.t==='joined'){P.me=d.id;}
-      if(d.t==='err'){app.innerHTML='<div class="card">'+esc(d.msg)+'<br><button onclick="showHome()">رجوع</button></div>';}
-      if(d.t==='state'){P.state=d;renderPlayer();}
+      P.lastMsg=Date.now();P.retry=0;
+      if(d.t==='ping'){clockOffset=d.now-Date.now();try{conn.send({t:'pong'});}catch(e){}return;}
+      if(d.t==='joined'){P.me=d.id;P.name=d.name;}
+      if(d.t==='err'){P.dead=true;app.innerHTML='<div class="card">'+esc(d.msg)+'<br><button onclick="showHome()">رجوع</button></div>';}
+      if(d.t==='state'){clockOffset=d.hostNow-Date.now();P.state=d;renderPlayer();}
     });
-    conn.on('error',()=>{app.innerHTML='<div class="card">تعذر الاتصال، تأكد من الرمز وأن شاشة التلفزيون مفتوحة.<br><button onclick="showHome()">رجوع</button></div>';});
+    conn.on('close',()=>scheduleReconnect());
+    conn.on('error',()=>scheduleReconnect());
   });
-  peer.on('error',e=>{app.innerHTML='<div class="card">خطأ: '+esc(e.type)+'<br><button onclick="showHome()">رجوع</button></div>';});
-  setTimeout(()=>{if(!P.state)app.innerHTML='<div class="card">لم يتم الاتصال. تأكد من رمز الغرفة وأن المضيف فتح اللعبة.<br><button onclick="showHome()">رجوع</button></div>';},12000);
+  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){scheduleReconnect();}});
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'&&!P.state&&P.retry>4){
+      P.dead=true;app.innerHTML='<div class="card">'+arErr(e.type)+'<br><button onclick="showHome()">رجوع</button></div>';return;
+    }
+    scheduleReconnect();
+  });
+  clearInterval(P.watch);
+  P.watch=setInterval(()=>{
+    if(!P||P.dead)return;
+    if(Date.now()-P.lastMsg>14000)scheduleReconnect();
+  },3000);
 }
-function sendPick(ci,li){if(P&&P.conn)P.conn.send({t:'pick',ci,li});}
-function sendAnswer(i){if(P&&P.conn){beep(700,.1);P.conn.send({t:'answer',idx:i});}}
+function scheduleReconnect(){
+  if(!P||P.dead||P.reconnecting)return;
+  P.reconnecting=true;
+  const delay=Math.min(8000,1000*Math.pow(2,Math.min(3,P.retry||0)));
+  if(P.state)renderPlayer(true);
+  setTimeout(()=>{
+    if(!P||P.dead)return;
+    const {code,name,state}=P;
+    try{P.peer.destroy();}catch(e){}
+    P.reconnecting=false;
+    playerJoin(code,name,true);
+    if(P)P.state=state;
+  },delay);
+}
+function sendPick(ci,li){if(P&&P.conn){beep(700,.08);P.conn.send({t:'pick',ci,li});}}
+function sendAnswer(i,seq){
+  if(!P||!P.conn||P.answeredSeq===seq)return;
+  P.answeredSeq=seq;beep(700,.1);
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  P.conn.send({t:'answer',idx:i,seq});
+}
 function sendHelp(kind){if(P&&P.conn)P.conn.send({t:'help',kind});}
-function renderPlayer(){
+function sendWager(){
+  const v=Math.max(0,Math.floor(+($('wager').value)||0));
+  if(P&&P.conn){P.conn.send({t:'wager',amount:v});beep(990,.12);
+    app.innerHTML='<div class="card">✅ تم إرسال رهانك: '+v+' نقطة<br><span class="small">بانتظار بدء السؤال الأخير...</span></div>';}
+}
+function renderPlayer(reconnecting){
   const st=P.state;if(!st)return;
-  const meIdx=st.players.findIndex(p=>p.id===P.me);
+  const meIdx=st.players.findIndex(p=>p.name===P.name);
   const me=st.players[meIdx];
   const myTurn=meIdx===st.turn;
-  let h='';
+  let h=reconnecting?'<div class="src">📡 انقطع الاتصال، جارٍ إعادة الاتصال تلقائياً...</div>':'';
   if(st.phase==='lobby'){
-    h='<div class="card"><h2>أهلاً '+esc(me?me.name:'')+' 👋</h2><div>أنت في الغرفة '+esc(st.code)+'</div>'+playersHtml(st)+'<div class="small">بانتظار المضيف لبدء القرعة...</div></div>';
+    h+='<div class="card"><h2>أهلاً '+esc(me?me.name:P.name)+' 👋</h2><div>أنت في الغرفة '+esc(st.code)+(st.mode==='teams'?' • '+(me&&me.team===0?'🔵 الفريق الأول':'🟠 الفريق الثاني'):'')+'</div>'+playersHtml(st)+'<div class="small">بانتظار المضيف لبدء القرعة...</div></div>';
   }else if(st.phase==='draw'){
-    h='<div class="draw">🎲 القرعة...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
+    h+='<div class="draw">🎲 القرعة...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
   }else if(st.phase==='board'){
-    h='<h2 style="text-align:center">'+(myTurn?'🎯 دورك! اختر مربعاً':'الدور على '+esc(st.players[st.turn].name))+'</h2>'
+    h+='<div class="turnbanner">'+(myTurn?'🎯 دورك! اختر مربعاً':'الدور على '+esc(st.players[st.turn].name))+'</div>'
       +playersHtml(st)+boardHtml(st,myTurn);
-  }else if(st.phase==='question'||st.phase==='reveal'){
+  }else if(st.phase==='wager'){
+    const max=me?Math.max(0,me.score):0;
+    h+='<div class="card"><h2>🏁 جولة الرهان</h2>نقاطك: '+(me?me.score:0)+'<br>كم تراهن على السؤال الأخير؟ الصحيح يكسب رهانه والخاطئ يخسره.<br>'
+      +'<input id="wager" type="number" min="0" max="'+max+'" value="0" inputmode="numeric"><br>'
+      +'<button onclick="sendWager()">إرسال الرهان</button></div>'+playersHtml(st);
+  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'){
     const c=st.cur;
-    h=playersHtml(st)+'<div class="timer" id="tmr"></div>'
-      +'<div style="text-align:center;font-size:20px">'+CATS[c.ci]+' • '+c.pts+' نقطة'+(c.golden?' • ⭐ ذهبي ×2':'')+'</div>'
+    const canAnswer=(st.phase==='final'||(myTurn&&st.phase==='question'))&&!c.paused&&P.answeredSeq!==c.seq;
+    h+=playersHtml(st)+'<div class="timer" id="tmr"></div>'
+      +'<div class="turnbanner">'+(c.final?'🏁 السؤال الأخير — أجب أنت أيضاً!':(myTurn?'🎯 دورك!':'الدور على '+esc(st.players[st.turn].name)))+'</div>'
+      +'<div style="text-align:center;font-size:22px">'+CATS[c.ci]+' • '+c.pts+' نقطة'+(c.golden?' • ⭐ ذهبي ×2':'')+'</div>'
+      +(c.paused?'<div class="src">⏸ توقّف المؤقت لانقطاع الاتصال...</div>':'')
       +'<div class="q">'+esc(c.q)+'</div><div class="opts">'
       +c.opts.map((o,i)=>{
           let cls='opt';if(c.hidden.includes(i))cls+=' hidden';
           if(st.phase==='reveal'){if(i===c.correct)cls+=' correct';else if(i===c.picked)cls+=' wrong';}
-          return '<button class="'+cls+'" '+(myTurn&&st.phase==='question'?'onclick="sendAnswer('+i+')"':'disabled')+'>'+esc(o)+'</button>';}).join('')+'</div>';
+          return '<button class="'+cls+'" '+(canAnswer?'onclick="sendAnswer('+i+','+c.seq+')"':'disabled')+'>'+esc(o)+'</button>';}).join('')+'</div>';
     if(myTurn&&st.phase==='question'&&me){
       h+='<div style="text-align:center;margin-top:14px">'
         +'<button class="ghost" '+(me.help50?'':'disabled')+' onclick="sendHelp(\'50\')">✂️ حذف إجابتين</button>'
         +'<button class="ghost" '+(me.helpTime?'':'disabled')+' onclick="sendHelp(\'time\')">⏱ +15 ثانية</button></div>';
     }
-    if(!myTurn&&st.phase==='question')h+='<div style="text-align:center" class="small">'+esc(st.players[st.turn].name)+' يجيب الآن...</div>';
-    if(st.phase==='reveal'){
-      h+='<div class="src">'+(c.picked===c.correct?'✅ صحيحة! +'+c.gained:(c.picked===-1?'⏰ انتهى الوقت':'❌ خاطئة'))
-        +'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>';
-    }
+    if(st.phase==='question'&&!myTurn)h+='<div style="text-align:center" class="small">'+esc(st.players[st.turn].name)+' يجيب الآن...</div>';
+    if(st.phase==='final'&&P.answeredSeq===c.seq)h+='<div style="text-align:center" class="small">✅ وصلت إجابتك، بانتظار البقية...</div>';
+    if(st.phase==='reveal')h+=revealHtml(st);
   }else if(st.phase==='end'){
     const sorted=[...st.players].sort((a,b)=>b.score-a.score);
     const medals=['🥇','🥈','🥉'];
-    h='<div class="card"><h2>🏆 النتيجة النهائية</h2><div class="podium">'
-      +sorted.map((p,i)=>(medals[i]||'•')+' '+esc(p.name)+' — '+p.score).join('<br>')+'</div></div>';
+    h+='<div class="card"><h2>🏆 النتيجة النهائية</h2>';
+    if(st.mode==='teams')h+='<div class="podium">'+(teamScore(st,0)===teamScore(st,1)?'🤝 تعادل الفريقين!':(teamScore(st,0)>teamScore(st,1)?'🔵 فاز الفريق الأول!':'🟠 فاز الفريق الثاني!'))+'</div>';
+    h+='<div class="podium">'+sorted.map((p,i)=>(medals[i]||'•')+' '+esc(p.name)+' — '+p.score).join('<br>')+'</div></div>';
   }
   app.innerHTML=h;tickTimer(st);
 }
 
 /* ---------- HOME ---------- */
 function showHome(){
+  if(P){P.dead=true;clearInterval(P.watch);try{P.peer.destroy();}catch(e){}P=null;}
   const room=new URLSearchParams(location.search).get('room')||'';
+  let savedHost=null,savedPlayer=null;
+  try{savedHost=JSON.parse(localStorage.getItem('shiaquiz-host')||'null');}catch(e){}
+  try{savedPlayer=JSON.parse(localStorage.getItem('shiaquiz-player')||'null');}catch(e){}
   app.innerHTML='<div class="card"><h2>📺 شاشة التلفزيون (المضيف)</h2>'
-    +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button></div>'
+    +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button>'
+    +(savedHost&&savedHost.code?'<br><button class="ghost" onclick="restoreHost()">↩️ استعادة الغرفة '+esc(savedHost.code)+'</button>':'')
+    +'</div>'
     +'<div class="card"><h2>📱 دخول لاعب من الجوال</h2>'
-    +'<input id="pname" placeholder="اسمك" maxlength="20"><br>'
-    +'<input id="pcode" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="'+esc(room)+'"><br>'
+    +'<input id="pname" placeholder="اسمك" maxlength="20" value="'+esc(savedPlayer&&!room?savedPlayer.name:'')+'"><br>'
+    +'<input id="pcode" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="'+esc(room||(savedPlayer?savedPlayer.code:''))+'"><br>'
     +'<button onclick="joinFromForm()">دخول اللعبة</button></div>'
-    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين). القرعة تختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله. الإجابة الصحيحة تُبقي الدور عند صاحبها والخاطئة تنقله لغيره، وفيه مربع ذهبي مضاعف ووسيلتا مساعدة ومكافأة سرعة.</div>';
+    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين، فردي أو فرق). القرعة تختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله. فيه مربع ذهبي مضاعف ووسيلتا مساعدة ومكافأة سرعة وجولة رهان أخيرة يجيب فيها الجميع. إذا انقطع جوالك ورجعت بنفس الاسم والرمز تكمل بنقاطك.</div>'
+    +'<div class="small" style="text-align:center">النسخة المطوّرة '+VERSION+' • 100 سؤال موثّق</div>';
+}
+function restoreHost(){
+  try{const s=JSON.parse(localStorage.getItem('shiaquiz-host')||'null');if(s)hostCreate(s);}catch(e){}
 }
 function joinFromForm(){
-  const name=$('pname').value.trim(),code=$('pcode').value.trim();
+  const name=cleanName($('pname').value),code=$('pcode').value.trim();
   if(!name||code.length!==4){alert('أدخل اسمك ورمز الغرفة المكوّن من 4 أرقام');return;}
   playerJoin(code,name);
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 showHome();
 </script>
