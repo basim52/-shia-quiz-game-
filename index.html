@@ -172,7 +172,23 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- HOST ---------- */
-const VERSION='2.0';
+const VERSION='2.1';
+/* إعدادات اتصال متوافقة مع Safari على الآيفون:
+   - خوادم STUN متعددة + خوادم TURN مجانية احتياطية (PeerJS وOpenRelay)
+     لعبور الشبكات الصعبة (بيانات الجوال، راوترات مقيدة).
+   - التسلسل JSON بدل الثنائي الافتراضي في PeerJS، لأن Safari على iOS
+     يفشل أحياناً بصمت في تمرير الرسائل الثنائية عبر قناة البيانات،
+     فلا تصل رسالة الانضمام إلى المضيف ويعلق اللاعب على «جاري الاتصال». */
+const ICE_SERVERS=[
+ {urls:'stun:stun.l.google.com:19302'},
+ {urls:'stun:stun1.l.google.com:19302'},
+ {urls:'stun:stun.cloudflare.com:3478'},
+ {urls:'turn:0.peerjs.com:3478',username:'peerjs',credential:'peerjsp'},
+ {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+ {urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+ {urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}
+];
+const PEER_OPTS={config:{iceServers:ICE_SERVERS,iceCandidatePoolSize:4}};
 let H=null, wakeLock=null;
 async function keepAwake(){try{if('wakeLock' in navigator)wakeLock=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&H)keepAwake();});
@@ -182,7 +198,7 @@ function teamScore(st,t){return st.players.filter(p=>p.team===t).reduce((a,p)=>a
 function hostCreate(saved){
   if(typeof Peer==='undefined'){app.innerHTML='<div class="card">تعذّر تحميل مكوّن الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.<br><button onclick="location.reload()">تحديث</button></div>';return;}
   const code=saved?saved.code:String(Math.floor(1000+Math.random()*9000));
-  const peer=new Peer('shiaquiz-'+code);
+  const peer=new Peer('shiaquiz-'+code,PEER_OPTS);
   H={code,peer,conns:{},phase:saved?saved.phase:'lobby',players:[],turn:saved?saved.turn:0,
      duration:saved?saved.duration:30,mode:saved?saved.mode:'solo',
      board:null,used:new Set(saved?saved.used:[]),golden:saved?saved.golden:null,
@@ -199,6 +215,11 @@ function hostCreate(saved){
   peer.on('connection',c=>{
     c.on('data',d=>hostMsg(c,d));
     c.on('close',()=>playerGone(c.peer));
+    c.on('error',()=>playerGone(c.peer));
+    /* تحية فورية عند فتح القناة: إن ضاعت رسالة انضمام اللاعب الأولى
+       (يحدث على Safari) يعيد اللاعب إرسالها عند استلام التحية. */
+    const greet=()=>{try{c.send({t:'hello'});}catch(e){}};
+    if(c.open)greet();else c.on('open',greet);
   });
   clearInterval(H.hb);
   H.hb=setInterval(heartbeat,4000);
@@ -503,38 +524,80 @@ function tickTimer(st){
 
 /* ---------- PLAYER ---------- */
 let P=null;
+const JOIN_TIMEOUT=9000;      /* مهلة كل محاولة انضمام */
+const JOIN_MAX_TRIES=4;       /* المحاولة الأولى + 3 إعادات تلقائية */
+function joinStatus(msg,tryNo){
+  app.innerHTML='<div class="card">📡 '+esc(msg)
+    +'<div class="small">المحاولة '+tryNo+' من '+JOIN_MAX_TRIES+' — خلِّ هذه الشاشة مفتوحة</div></div>';
+}
+function joinFailed(code,name){
+  if(P){P.dead=true;clearInterval(P.watch);clearTimeout(P.joinTimer);}
+  app.innerHTML='<div class="card">⚠️ تعذّر الدخول إلى الغرفة '+esc(code)+'.'
+    +'<div class="small">تأكد أن شاشة التلفزيون مفتوحة على الغرفة نفسها، وأن الرمز صحيح، '
+    +'وأن جوالك متصل بالإنترنت. إن كنت على بيانات الجوال جرّب الواي فاي، أو العكس.</div>'
+    +'<button onclick="playerJoin(\''+esc(code)+'\',\''+esc(name)+'\')">🔄 إعادة المحاولة</button>'
+    +'<button class="ghost" onclick="showHome()">رجوع</button></div>';
+}
 function playerJoin(code,name,isRetry){
   if(typeof Peer==='undefined'){app.innerHTML='<div class="card">تعذّر تحميل مكوّن الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.<br><button onclick="location.reload()">تحديث</button></div>';return;}
   name=cleanName(name);
   try{localStorage.setItem('shiaquiz-player',JSON.stringify({code,name}));}catch(e){}
-  const peer=new Peer();
-  P={peer,conn:null,me:null,name,code,state:P&&P.state,lastMsg:Date.now(),retry:isRetry?(P?P.retry+1:1):0,answeredSeq:-1,dead:false};
-  if(!isRetry)app.innerHTML='<div class="card">جاري الاتصال بالغرفة '+esc(code)+'...</div>';
+  const prevState=isRetry&&P?P.state:null;
+  const tryNo=isRetry?(P?P.tryNo+1:2):1;
+  const peer=new Peer(undefined,PEER_OPTS);
+  const me={peer,conn:null,me:null,name,code,state:prevState,lastMsg:Date.now(),
+    retry:tryNo-1,tryNo,answeredSeq:-1,dead:false,joined:false,joinSent:0,reconnecting:false};
+  P=me;
+  const alive=()=>P===me&&!me.dead;
+  if(!me.state)joinStatus('جاري الاتصال بخادم الربط...',tryNo);
+  /* مهلة انضمام: إن لم يصل تأكيد المضيف خلال المهلة نعيد المحاولة
+     تلقائياً باتصال جديد، وبعد استنفاد المحاولات نعرض خطأ عربياً
+     مع زر إعادة محاولة بدل التعليق على «جاري الاتصال». */
+  clearTimeout(me.joinTimer);
+  me.joinTimer=setTimeout(()=>{
+    if(!alive()||me.joined)return;
+    if(tryNo<JOIN_MAX_TRIES){try{peer.destroy();}catch(e){}playerJoin(code,name,true);}
+    else joinFailed(code,name);
+  },JOIN_TIMEOUT);
+  const sendJoin=()=>{
+    if(!alive()||me.joined||!me.conn)return;
+    me.joinSent++;
+    try{me.conn.send({t:'join',name});}catch(e){}
+    if(!me.state)joinStatus('وصلنا إلى الغرفة، بانتظار تأكيد المضيف...',tryNo);
+    /* إعادة إرسال الانضمام إن لم يصل تأكيد: رسالة قد تضيع على Safari */
+    if(me.joinSent<4)setTimeout(()=>{if(alive()&&!me.joined)sendJoin();},2500);
+  };
   peer.on('open',()=>{
-    const conn=peer.connect('shiaquiz-'+code,{reliable:true});
-    P.conn=conn;
-    conn.on('open',()=>{conn.send({t:'join',name});});
+    if(!alive())return;
+    if(!me.state)joinStatus('جاري الاتصال بالغرفة '+code+'...',tryNo);
+    /* serialization json ضرورية لتوافق Safari على الآيفون */
+    const conn=peer.connect('shiaquiz-'+code,{reliable:true,serialization:'json'});
+    me.conn=conn;
+    if(conn.open)sendJoin();else conn.on('open',sendJoin);
     conn.on('data',d=>{
-      P.lastMsg=Date.now();P.retry=0;
+      if(!alive())return;
+      me.lastMsg=Date.now();
+      if(d.t==='hello'){if(!me.joined)sendJoin();return;}
       if(d.t==='ping'){clockOffset=d.now-Date.now();try{conn.send({t:'pong'});}catch(e){}return;}
-      if(d.t==='joined'){P.me=d.id;P.name=d.name;}
-      if(d.t==='err'){P.dead=true;app.innerHTML='<div class="card">'+esc(d.msg)+'<br><button onclick="showHome()">رجوع</button></div>';}
-      if(d.t==='state'){clockOffset=d.hostNow-Date.now();P.state=d;renderPlayer();}
+      if(d.t==='joined'){me.me=d.id;me.name=d.name;me.joined=true;clearTimeout(me.joinTimer);}
+      if(d.t==='err'){me.dead=true;clearTimeout(me.joinTimer);app.innerHTML='<div class="card">'+esc(d.msg)+'<br><button onclick="showHome()">رجوع</button></div>';}
+      if(d.t==='state'){clockOffset=d.hostNow-Date.now();me.state=d;me.joined=true;clearTimeout(me.joinTimer);renderPlayer();}
     });
-    conn.on('close',()=>scheduleReconnect());
-    conn.on('error',()=>scheduleReconnect());
+    conn.on('close',()=>{if(alive()&&me.joined)scheduleReconnect();});
+    conn.on('error',()=>{if(alive()&&me.joined)scheduleReconnect();});
   });
-  peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){scheduleReconnect();}});
+  peer.on('disconnected',()=>{if(!alive())return;try{peer.reconnect();}catch(e){if(me.joined)scheduleReconnect();}});
   peer.on('error',e=>{
-    if(e.type==='peer-unavailable'&&!P.state&&P.retry>4){
-      P.dead=true;app.innerHTML='<div class="card">'+arErr(e.type)+'<br><button onclick="showHome()">رجوع</button></div>';return;
-    }
-    scheduleReconnect();
+    if(!alive())return;
+    if(me.joined){scheduleReconnect();return;}
+    /* قبل الانضمام: مهلة المحاولة تتكفل بإعادة المحاولة،
+       إلا إذا كان الرمز خطأ فلا فائدة من التكرار الطويل */
+    if(e.type==='peer-unavailable'&&tryNo>=JOIN_MAX_TRIES){clearTimeout(me.joinTimer);joinFailed(code,name);}
   });
-  clearInterval(P.watch);
-  P.watch=setInterval(()=>{
-    if(!P||P.dead)return;
-    if(Date.now()-P.lastMsg>14000)scheduleReconnect();
+  clearInterval(me.watch);
+  me.watch=setInterval(()=>{
+    if(!alive())return;
+    if(me.joined&&Date.now()-me.lastMsg>14000)scheduleReconnect();
   },3000);
 }
 function scheduleReconnect(){
@@ -546,9 +609,8 @@ function scheduleReconnect(){
     if(!P||P.dead)return;
     const {code,name,state}=P;
     try{P.peer.destroy();}catch(e){}
-    P.reconnecting=false;
     playerJoin(code,name,true);
-    if(P)P.state=state;
+    if(P){P.state=state;P.tryNo=1;P.retry=0;}
   },delay);
 }
 function sendPick(ci,li){if(P&&P.conn){beep(700,.08);P.conn.send({t:'pick',ci,li});}}
@@ -614,7 +676,7 @@ function renderPlayer(reconnecting){
 
 /* ---------- HOME ---------- */
 function showHome(){
-  if(P){P.dead=true;clearInterval(P.watch);try{P.peer.destroy();}catch(e){}P=null;}
+  if(P){P.dead=true;clearInterval(P.watch);clearTimeout(P.joinTimer);try{P.peer.destroy();}catch(e){}P=null;}
   const room=new URLSearchParams(location.search).get('room')||'';
   let savedHost=null,savedPlayer=null;
   try{savedHost=JSON.parse(localStorage.getItem('shiaquiz-host')||'null');}catch(e){}
