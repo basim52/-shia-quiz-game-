@@ -91,6 +91,12 @@ input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;
 .ach{background:linear-gradient(165deg,rgba(251,191,36,.28),rgba(22,101,52,.5));border:2px solid #f59e0b;border-radius:18px;padding:16px;font-size:19px;line-height:1.6}
 .ach b{display:block;font-size:24px;color:#fde68a}
 @media(max-width:640px){.opts{grid-template-columns:1fr}}
+.castbox{position:fixed;inset:0;z-index:90;background:rgba(2,20,10,.82);display:flex;align-items:center;justify-content:center;padding:18px}
+.castcard{background:linear-gradient(165deg,#14532d,#052e16);border:3px solid #f59e0b;border-radius:22px;max-width:640px;width:100%;padding:26px;font-size:21px;line-height:1.9;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.castcard h2{margin:0 0 10px;color:#fde68a;font-size:32px}
+.castcard ol{margin:8px 0;padding-inline-start:28px}
+.castlink{direction:ltr;background:rgba(0,0,0,.35);border:1px dashed #f59e0b;border-radius:12px;padding:8px 12px;font-size:17px;word-break:break-all;text-align:center}
+.casttoast{position:fixed;bottom:26px;inset-inline:0;margin:auto;width:fit-content;max-width:92vw;z-index:95;background:#052e16;border:2px solid #f59e0b;color:#fef9c3;border-radius:99px;padding:14px 28px;font-size:21px;font-weight:800;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 </style>
 </head>
 <body>
@@ -98,6 +104,7 @@ input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;
 <div class="top">
 <button class="ghost" id="muteBtn" onclick="toggleMute()">🔊 الصوت</button>
 <button class="ghost" onclick="toggleFS()">⛶ ملء الشاشة</button>
+<button class="ghost" onclick="castToTV()">📺 ابث على التلفزيون</button>
 <button class="ghost" id="backBtn" onclick="goBack()">↩️ رجوع</button>
 <button class="ghost" onclick="toggleBigFont()">🔠 خط كبير</button>
 <button class="ghost" onclick="toggleHC()">◐ تباين عالٍ</button>
@@ -317,6 +324,77 @@ let muted=false, AC=null;
 function beep(f,d){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.18));o.stop(AC.currentTime+(d||.18));}catch(e){}}
 function toggleMute(){muted=!muted;$('muteBtn').textContent=muted?'🔇 كتم':'🔊 الصوت';}
 function toggleFS(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().catch(()=>{});}
+/* ---------- البث على التلفزيون عبر نفس الواي فاي ----------
+   زر البث يستخدم Presentation API: في متصفحات تدعمها (مثل كروم
+   أندرويد مع تلفزيون/كروم كاست على نفس الشبكة) يفتح قائمة اختيار
+   الشاشة ويعرض رابط اللعبة عليها بوضع شاشة عرض للغرفة الحالية.
+   إن لم يدعمها المتصفح (آيفون مثلاً) تظهر إرشادات عربية حسب الجهاز.
+   البث لا يلمس حالة الغرفة ولا يخرج المضيف منها. */
+let castConn=null;
+function castUrl(){
+  const q=new URLSearchParams(location.search);
+  const code=(typeof H!=='undefined'&&H&&H.code)?H.code:(q.get('room')||'');
+  return location.origin+location.pathname+'?display=tv'+(code?'&room='+code:'');
+}
+function castToast(msg){
+  document.querySelectorAll('.casttoast').forEach(e=>e.remove());
+  const d=document.createElement('div');d.className='casttoast';d.textContent=msg;
+  document.body.appendChild(d);setTimeout(()=>d.remove(),6000);
+}
+async function castToTV(){
+  const url=castUrl();
+  if(window.PresentationRequest&&navigator.presentation){
+    try{
+      const req=new PresentationRequest([url]);
+      castConn=await req.start();
+      castToast('📺 بدأ البث على التلفزيون. اللعبة مستمرة هنا كما هي.');
+      castConn.onclose=()=>castToast('📺 انتهى البث على التلفزيون.');
+      castConn.onterminate=()=>castToast('📺 انتهى البث على التلفزيون.');
+      return;
+    }catch(e){
+      if(e&&e.name==='NotAllowedError'){castToast('📺 أُلغي اختيار الشاشة.');return;}
+      /* لا شاشات متاحة أو غير مدعوم: نعرض الإرشادات البديلة */
+    }
+  }
+  showCastHelp(url);
+}
+function showCastHelp(url){
+  document.querySelectorAll('.castbox').forEach(e=>e.remove());
+  const ua=navigator.userAgent||'';
+  const isIOS=/iPhone|iPad|iPod/.test(ua);
+  const isAndroid=/Android/.test(ua);
+  let steps;
+  if(isIOS){
+    steps='<li>تأكد أن الآيفون والتلفزيون على <b>نفس شبكة الواي فاي</b>.</li>'
+      +'<li>افتح <b>مركز التحكم</b> بالسحب من أعلى الشاشة، واضغط <b>انعكاس الشاشة (AirPlay)</b>.</li>'
+      +'<li>اختر تلفزيونك من القائمة، فتظهر اللعبة عليه، ثم اضغط «ملء الشاشة».</li>';
+  }else if(isAndroid){
+    steps='<li>تأكد أن الجوال والتلفزيون على <b>نفس شبكة الواي فاي</b>.</li>'
+      +'<li>اسحب شريط الإشعارات واضغط <b>Smart View</b> أو <b>انعكاس الشاشة / Cast</b>.</li>'
+      +'<li>اختر تلفزيونك من القائمة، فتظهر اللعبة عليه، ثم اضغط «ملء الشاشة».</li>';
+  }else{
+    steps='<li>تأكد أن هذا الجهاز والتلفزيون على <b>نفس شبكة الواي فاي</b>.</li>'
+      +'<li>من قائمة المتصفح اختر <b>البث (Cast)</b> إن وجدت واختر التلفزيون.</li>'
+      +'<li>أو افتح الرابط التالي مباشرة من <b>متصفح التلفزيون الذكي</b> نفسه.</li>';
+  }
+  const box=document.createElement('div');box.className='castbox';
+  box.innerHTML='<div class="castcard"><h2>📺 البث على التلفزيون</h2>'
+    +'<div>متصفح هذا الجهاز لا يدعم زر البث المباشر، وهذه الطريقة البديلة عبر نفس الواي فاي:</div>'
+    +'<ol>'+steps+'</ol>'
+    +'<div>أو افتح هذا الرابط من متصفح التلفزيون مباشرة، فيعرض الغرفة الحالية كشاشة تلفزيون:</div>'
+    +'<div class="castlink">'+url+'</div>'
+    +'<div style="text-align:center;margin-top:14px"><button onclick="copyCastLink()">📋 نسخ الرابط</button> '
+    +'<button class="ghost" onclick="closeCastHelp()">إغلاق</button></div></div>';
+  box.addEventListener('click',e=>{if(e.target===box)closeCastHelp();});
+  document.body.appendChild(box);
+}
+function closeCastHelp(){document.querySelectorAll('.castbox').forEach(e=>e.remove());}
+function copyCastLink(){
+  const url=castUrl();
+  const done=()=>castToast('📋 نُسخ رابط شاشة التلفزيون.');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done).catch(()=>castToast(url));
+  else castToast(url);
+}
 function toggleBigFont(){document.body.classList.toggle('bigfont');try{localStorage.setItem('shiaquiz-bigfont',document.body.classList.contains('bigfont')?'1':'0');}catch(e){}}
 function toggleHC(){document.body.classList.toggle('hc');try{localStorage.setItem('shiaquiz-hc',document.body.classList.contains('hc')?'1':'0');}catch(e){}}
 try{if(localStorage.getItem('shiaquiz-bigfont')==='1')document.body.classList.add('bigfont');
@@ -370,7 +448,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- HOST ---------- */
-const VERSION='4.3';
+const VERSION='4.4';
 /* إعدادات اتصال متوافقة مع Safari على الآيفون:
    - خوادم STUN متعددة + خوادم TURN مجانية احتياطية (PeerJS وOpenRelay)
      لعبور الشبكات الصعبة (بيانات الجوال، راوترات مقيدة).
@@ -492,6 +570,14 @@ function newBoard(){
 function totalCells(){return H.cats.length*levelMap().length;}
 function hostMsg(c,d){
   if(!d||!d.t)return;
+  if(d.t==='join'&&d.spectator){
+    /* شاشة تلفزيون مبثوثة: تشاهد الغرفة فقط، لا تأخذ مقعد لاعب
+       ولا تؤثر في الأدوار أو النقاط. */
+    H.conns[c.peer]=c;
+    try{c.send({t:'joined',id:c.peer,name:'شاشة التلفزيون',spectator:true});
+        c.send(publicState());}catch(e){}
+    return;
+  }
   if(d.t==='join'){
     const name=cleanName(d.name);
     if(!name){c.send({t:'err',msg:'أدخل اسماً صحيحاً.'});return;}
@@ -990,14 +1076,14 @@ function joinFailed(code,name){
     +'<button onclick="playerJoin(\''+esc(code)+'\',\''+esc(name)+'\')">🔄 إعادة المحاولة</button>'
     +'<button class="ghost" onclick="showHome()">رجوع</button></div>';
 }
-function playerJoin(code,name,isRetry){
+function playerJoin(code,name,isRetry,spectator){
   if(typeof Peer==='undefined'){app.innerHTML='<div class="card">تعذّر تحميل مكوّن الاتصال. تحقق من الإنترنت ثم حدّث الصفحة.<br><button onclick="location.reload()">تحديث</button></div>';return;}
   name=cleanName(name);
-  try{localStorage.setItem('shiaquiz-player',JSON.stringify({code,name}));}catch(e){}
+  if(!spectator)try{localStorage.setItem('shiaquiz-player',JSON.stringify({code,name}));}catch(e){}
   const prevState=isRetry&&P?P.state:null;
   const tryNo=isRetry?(P?P.tryNo+1:2):1;
   const peer=new Peer(undefined,PEER_OPTS);
-  const me={peer,conn:null,me:null,name,code,state:prevState,lastMsg:Date.now(),
+  const me={peer,conn:null,me:null,name,code,spectator:!!spectator,state:prevState,lastMsg:Date.now(),
     retry:tryNo-1,tryNo,answeredSeq:-1,dead:false,joined:false,joinSent:0,reconnecting:false};
   P=me;
   const alive=()=>P===me&&!me.dead;
@@ -1008,13 +1094,13 @@ function playerJoin(code,name,isRetry){
   clearTimeout(me.joinTimer);
   me.joinTimer=setTimeout(()=>{
     if(!alive()||me.joined)return;
-    if(tryNo<JOIN_MAX_TRIES){try{peer.destroy();}catch(e){}playerJoin(code,name,true);}
+    if(tryNo<JOIN_MAX_TRIES){try{peer.destroy();}catch(e){}playerJoin(code,name,true,spectator);}
     else joinFailed(code,name);
   },JOIN_TIMEOUT);
   const sendJoin=()=>{
     if(!alive()||me.joined||!me.conn)return;
     me.joinSent++;
-    try{me.conn.send({t:'join',name});}catch(e){}
+    try{me.conn.send({t:'join',name,spectator:!!me.spectator});}catch(e){}
     if(!me.state)joinStatus('وصلنا إلى الغرفة، بانتظار تأكيد المضيف...',tryNo);
     /* إعادة إرسال الانضمام إن لم يصل تأكيد: رسالة قد تضيع على Safari */
     if(me.joinSent<4)setTimeout(()=>{if(alive()&&!me.joined)sendJoin();},2500);
@@ -1060,9 +1146,9 @@ function scheduleReconnect(){
   if(P.state)renderPlayer(true);
   setTimeout(()=>{
     if(!P||P.dead)return;
-    const {code,name,state}=P;
+    const {code,name,state,spectator}=P;
     try{P.peer.destroy();}catch(e){}
-    playerJoin(code,name,true);
+    playerJoin(code,name,true,spectator);
     if(P){P.state=state;P.tryNo=1;P.retry=0;}
   },delay);
 }
@@ -1086,19 +1172,21 @@ function renderPlayer(reconnecting){
   const st=P.state;if(!st)return;
   const meIdx=st.players.findIndex(p=>p.name===P.name);
   const me=st.players[meIdx];
-  const myTurn=meIdx===st.turn;
+  const myTurn=!P.spectator&&meIdx===st.turn;
   let h=reconnecting?'<div class="src">📡 انقطع الاتصال، جارٍ إعادة الاتصال تلقائياً...</div>':'';
   h+=roundClockHtml(st);
   if(st.phase!=='end')P.celebrated=false;
   if(st.phase==='lobby'){
     h+='<div class="controls"><button class="ghost" onclick="goBack()">↩️ رجوع</button></div>'
-      +'<div class="card"><h2>أهلاً '+esc(me?me.name:P.name)+' 👋</h2><div>أنت في الغرفة '+esc(st.code)+(st.mode==='teams'?' • '+(me&&me.team===0?'🔵 الفريق الأول':'🟠 الفريق الثاني'):'')+'</div>'+playersHtml(st)+'<div class="small">بانتظار المضيف لبدء القرعة...</div></div>';
+      +'<div class="card"><h2>'+(P.spectator?'📺 شاشة التلفزيون':'أهلاً '+esc(me?me.name:P.name)+' 👋')+'</h2><div>'+(P.spectator?'تعرض الغرفة ':'أنت في الغرفة ')+esc(st.code)+(st.mode==='teams'?' • '+(me&&me.team===0?'🔵 الفريق الأول':'🟠 الفريق الثاني'):'')+'</div>'+playersHtml(st)+'<div class="small">بانتظار المضيف لبدء القرعة...</div></div>';
   }else if(st.phase==='draw'){
     h+='<div class="draw">🎲 القرعة...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
   }else if(st.phase==='board'){
     h+='<div class="controls"><button class="ghost" onclick="goBack()">↩️ رجوع</button></div>'
       +'<div class="turnbanner">'+(myTurn?'🎯 دورك! اختر مربعاً':'الدور على '+esc(st.players[st.turn].name))+'</div>'
       +playersHtml(st)+boardHtml(st,myTurn);
+  }else if(st.phase==='wager'&&P.spectator){
+    h+='<div class="card"><h2>🏁 جولة الرهان</h2><div class="small">اللاعبون يراهنون الآن من جوالاتهم...</div></div>'+playersHtml(st);
   }else if(st.phase==='wager'){
     const max=me?Math.max(0,me.score):0;
     h+='<div class="card"><h2>🏁 جولة الرهان</h2>نقاطك: '+(me?me.score:0)+'<br>كم تراهن على السؤال الأخير؟ الصحيح يكسب رهانه والخاطئ يخسره.<br>'
@@ -1106,9 +1194,9 @@ function renderPlayer(reconnecting){
       +'<button onclick="sendWager()">إرسال الرهان</button></div>'+playersHtml(st);
   }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'||st.phase==='steal'){
     const c=st.cur;
-    const canAnswer=(st.phase==='final'||(myTurn&&st.phase==='question')||(st.phase==='steal'&&c.steal&&c.steal.claimer===P.name))&&!c.paused&&P.answeredSeq!==c.seq;
+    const canAnswer=!P.spectator&&(st.phase==='final'||(myTurn&&st.phase==='question')||(st.phase==='steal'&&c.steal&&c.steal.claimer===P.name))&&!c.paused&&P.answeredSeq!==c.seq;
     h+=playersHtml(st)+'<div class="timer" id="tmr"></div>'
-      +'<div class="turnbanner">'+(c.final?'🏁 السؤال الأخير — أجب أنت أيضاً!':(myTurn?'🎯 دورك!':'الدور على '+esc(st.players[st.turn].name)))+'</div>'
+      +'<div class="turnbanner">'+(c.final?(P.spectator?'🏁 السؤال الأخير — الجميع يجيب!':'🏁 السؤال الأخير — أجب أنت أيضاً!'):(myTurn?'🎯 دورك!':'الدور على '+esc(st.players[st.turn].name)))+'</div>'
       +'<div style="text-align:center;font-size:22px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' نقطة'+surpriseLabel(c)+'</div>'
       +(c.paused?'<div class="src">⏸ توقّف المؤقت لانقطاع الاتصال...</div>':'')
       +'<div class="q">'+esc(c.q)+'</div><div class="opts">'
@@ -1125,7 +1213,7 @@ function renderPlayer(reconnecting){
     if(st.phase==='steal'){
       if(c.steal&&c.steal.claimer===P.name)h+='<div class="stealbanner">🦸 أنت تسرق السؤال! أجب الآن بنصف النقاط!</div>';
       else if(c.steal&&c.steal.claimer)h+='<div class="stealbanner">🦸 '+esc(c.steal.claimer)+' سبقك إلى السرقة!</div>';
-      else if(!myTurn)h+='<div style="text-align:center"><button style="font-size:30px;padding:20px 40px" onclick="sendSteal()">🚨 اسرق السؤال!</button><div class="small">أول من يضغط يجيب بنصف النقاط</div></div>';
+      else if(!myTurn&&!P.spectator)h+='<div style="text-align:center"><button style="font-size:30px;padding:20px 40px" onclick="sendSteal()">🚨 اسرق السؤال!</button><div class="small">أول من يضغط يجيب بنصف النقاط</div></div>';
       else h+='<div class="stealbanner">😬 سؤالك مهدد بالسرقة!</div>';
     }
     if(st.phase==='final'&&P.answeredSeq===c.seq)h+='<div style="text-align:center" class="small">✅ وصلت إجابتك، بانتظار البقية...</div>';
@@ -1169,6 +1257,8 @@ function showHome(){
   try{savedPlayer=JSON.parse(localStorage.getItem('shiaquiz-player')||'null');}catch(e){}
   app.innerHTML=shrinesHtml()+'<div class="card"><h2>📺 شاشة التلفزيون (المضيف)</h2>'
     +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button>'
+    +'<br><button class="ghost" onclick="castToTV()">📺 ابث على التلفزيون عبر الواي فاي</button>'
+    +'<div class="small">أنشئ الغرفة أولاً ثم ابثها، أو ابث الآن وافتح اللعبة على التلفزيون وأنشئ الغرفة منه.</div>'
     +(savedHost&&savedHost.code?'<br><button class="ghost" onclick="restoreHost()">↩️ استعادة الغرفة '+esc(savedHost.code)+'</button>':'')
     +'</div>'
     +'<div class="card"><h2>📱 دخول لاعب من الجوال</h2>'
@@ -1189,7 +1279,23 @@ function joinFromForm(){
 if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-showHome();
+/* وضع شاشة التلفزيون: يفتح من زر البث أو رابط display=tv.
+   مع رمز غرفة يعرض الغرفة كمُشاهد فقط، وبدونه يعرض شاشة إنشاء
+   الغرفة على التلفزيون نفسه. ملء الشاشة يُطلب فوراً وإن رفضه
+   المتصفح بلا لمسة يُطلب مع أول نقرة. */
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('display')!=='tv'){showHome();return;}
+  const tryFS=()=>{try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+  tryFS();
+  document.addEventListener('click',tryFS,{once:true});
+  keepAwake();
+  const room=(q.get('room')||'').trim();
+  if(/^\d{4}$/.test(room)){
+    app.innerHTML='<div class="card">📺 جاري فتح شاشة التلفزيون للغرفة '+esc(room)+'...</div>';
+    playerJoin(room,'شاشة التلفزيون',false,true);
+  }else showHome();
+})();
 </script>
 </body>
 </html>
