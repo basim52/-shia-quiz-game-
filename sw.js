@@ -1,4 +1,4 @@
-const CACHE = 'shia-quiz-v4.8';
+const CACHE = 'shia-quiz-v4.9';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg',
   './images/karbala.svg', './images/najaf.svg', './images/kadhimiya.svg',
   './images/samarra.svg', './images/mashhad.svg', './images/qom.svg'];
