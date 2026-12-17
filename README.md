@@ -32,3 +32,5 @@
 - مرقد العسكريين (عليهما السلام) — سامراء: تصوير Toushiro — ملك عام — https://commons.wikimedia.org/wiki/File:Al_Askari_Mosque.jpg
 - مرقد الإمام الرضا (عليه السلام) — مشهد: تصوير khamenei.ir — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:The_Golden_Dome_of_Imam_Reza_shrine_-_21_March_2018_(13970101_0339269).jpg
 - مرقد السيدة فاطمة المعصومة (عليها السلام) — قم: تصوير Amir Pashaei — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Fatima_Masumeh_Shrine4,_Qom,_Iran.jpg
+
+- النسخة 4.7: تطبيق مهارة design_sense — توثيق هوية اللعبة في DESIGN.md (أخضر وذهبي من صور المراقد، مقياس مسافات وحواف وظلال موحّد، تباين محسوب)، استبدال إيموجي أيقونات الواجهة بأيقونات خطية SVG مضمّنة بأسلوب Lucide (الإيموجي يبقى تفاعلات اللاعبين فقط)، إزالة ألوان الفئات الزرقاء/البنفسجية النمطية لدرجات من الهوية، تعتيم أقوى فوق الصور لقراءة أوضح، وحركات هادفة خفيفة تحترم تقليل الحركة.
