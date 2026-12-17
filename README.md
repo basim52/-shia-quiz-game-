@@ -20,6 +20,8 @@
 
 - النسخة 4.5: أسلوب اللعب بالنرد — من يجاوب صح يُعطى سؤالاً ثانياً واحداً فقط، وبعد السؤال الثاني يعود رئيس الجلسة إلى النرد لاختيار لاعب مهما كانت نتيجته؛ ومن يجاوب خطأ أو ينتهي وقته من أول سؤال يعود رئيس الجلسة للنرد مباشرة، دون فرصة إضافية للبقية وبلا فرصة ثانية.
 
+- النسخة 4.6: استُبدلت صور سامراء ومشهد (كانتا قديمتين بالأبيض والأسود) وقم بصور ملوّنة واضحة، مع تحديث ذاكرة التخزين المؤقت حتى تصل الصور الجديدة للأجهزة.
+
 ## مصادر صور المراقد وتراخيصها
 
 صور مراقد أهل البيت (عليهم السلام) المدمجة في تصميم اللعبة من Wikimedia Commons بتراخيص حرة، وتوثيقها هنا فقط لا في واجهة اللعبة:
@@ -27,6 +29,6 @@
 - مرقد الإمام الحسين (عليه السلام) — كربلاء: تصوير Alhakeem.ali — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Karbala.j.jpg
 - مرقد الإمام علي (عليه السلام) — النجف: تصوير Goudarz.memar — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Shrine_of_Imam_Ali_Najaf_August_2023.jpg
 - مرقد الكاظمين (عليهما السلام) — بغداد: تصوير Jafaralshamma — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Al-Khadhumain_shrine_in_baghdad.jpg
-- مرقد العسكريين (عليهما السلام) — سامراء: تصوير Ernst Herzfeld — ملك عام — https://commons.wikimedia.org/wiki/File:Excavation_of_Samarra_(Iraq),_Shiite_Shrine_Complex,_East_View_of_the_Domes_of_Shrine_of_Imam_al-Hadi_and_Imam_al-Askari,_and_of_Ghaibat_al-Mahdi.jpg
-- مرقد الإمام الرضا (عليه السلام) — مشهد: تصوير Mousavizade — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:1356_Haram_Mashhad_(10).jpg
-- مرقد السيدة فاطمة المعصومة (عليها السلام) — قم: تصوير Amir Pashaei — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Fatima_Masumeh_Shrine,_Qom,_Iran.jpg
+- مرقد العسكريين (عليهما السلام) — سامراء: تصوير Toushiro — ملك عام — https://commons.wikimedia.org/wiki/File:Al_Askari_Mosque.jpg
+- مرقد الإمام الرضا (عليه السلام) — مشهد: تصوير khamenei.ir — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:The_Golden_Dome_of_Imam_Reza_shrine_-_21_March_2018_(13970101_0339269).jpg
+- مرقد السيدة فاطمة المعصومة (عليها السلام) — قم: تصوير Amir Pashaei — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Fatima_Masumeh_Shrine4,_Qom,_Iran.jpg
