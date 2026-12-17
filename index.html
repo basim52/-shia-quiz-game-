@@ -85,7 +85,7 @@ input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;
 .reactbar button{font-size:30px;padding:8px 16px;border-radius:99px}
 .floatemoji{position:fixed;bottom:6vh;z-index:70;font-size:54px;pointer-events:none;animation:floatUp 2.6s ease-out forwards}
 @keyframes floatUp{to{transform:translateY(-62vh) rotate(14deg);opacity:0}}
-.stealbanner{text-align:center;font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:linear-gradient(90deg,#b91c1c,#ea580c);border:3px solid #fde68a;border-radius:18px;padding:16px;margin:12px auto;max-width:1000px;animation:pop .45s ease}
+.alertbanner{text-align:center;font-size:clamp(26px,5vw,48px);font-weight:900;color:#fff;background:linear-gradient(90deg,#b91c1c,#ea580c);border:3px solid #fde68a;border-radius:18px;padding:16px;margin:12px auto;max-width:1000px;animation:pop .45s ease}
 .commentary{text-align:center;font-size:clamp(21px,3.4vw,34px);font-weight:800;color:#fde68a;margin:12px}
 .achgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
 .ach{background:linear-gradient(165deg,rgba(251,191,36,.28),rgba(22,101,52,.5));border:2px solid #f59e0b;border-radius:18px;padding:16px;font-size:19px;line-height:1.6}
@@ -110,7 +110,7 @@ input,select{font-size:20px;padding:12px;border-radius:10px;border:0;margin:6px;
 <button class="ghost" onclick="toggleHC()">◐ تباين عالٍ</button>
 </div>
 <h1>🕌 لعبة الثقافة الشيعية</h1>
-<div class="sub">أسئلة من مصادر الشيعة فقط • الشاشة للتلفزيون والاختيارات من الجوال • 200 سؤال • سرقة سؤال وتفاعلات حية • تحدي العائلة • فرق ورهان</div>
+<div class="sub">أسئلة من مصادر الشيعة فقط • الشاشة للتلفزيون والاختيارات من الجوال • 200 سؤال • الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي • تفاعلات حية • تحدي العائلة • فرق ورهان</div>
 <div id="app"></div>
 </div>
 <script>
@@ -441,14 +441,14 @@ document.addEventListener('keydown',e=>{
   const st=P.state;if(!st.cur)return;
   const n=['1','2','3','4'].indexOf(e.key);if(n<0)return;
   const meIdx=st.players.findIndex(p=>p.name===P.name);
-  const can=(st.phase==='final'||(meIdx===st.turn&&st.phase==='question')||(st.phase==='steal'&&st.cur.steal&&st.cur.steal.claimer===P.name))&&!st.cur.paused&&P.answeredSeq!==st.cur.seq&&!st.cur.hidden.includes(n);
+  const can=(st.phase==='final'||(meIdx===st.turn&&st.phase==='question'))&&!st.cur.paused&&P.answeredSeq!==st.cur.seq&&!st.cur.hidden.includes(n);
   if(can)sendAnswer(n,st.cur.seq);
 });
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- HOST ---------- */
-const VERSION='4.4';
+const VERSION='4.5';
 /* إعدادات اتصال متوافقة مع Safari على الآيفون:
    - خوادم STUN متعددة + خوادم TURN مجانية احتياطية (PeerJS وOpenRelay)
      لعبور الشبكات الصعبة (بيانات الجوال، راوترات مقيدة).
@@ -484,9 +484,9 @@ function hostCreate(saved){
   if(saved){
     H.players=saved.players.map(p=>({...p,id:null,online:false,lastSeen:0}));
     if(saved.board)H.board=saved.board.map(col=>col.map(i=>Q[i]));
-    H.players.forEach(p=>{p.answered=p.answered||0;p.bestStreak=p.bestStreak||0;p.fastest=p.fastest||null;p.rtt=null;p.steals=p.steals||0;});
+    H.players.forEach(p=>{p.answered=p.answered||0;p.bestStreak=p.bestStreak||0;p.fastest=p.fastest||null;p.rtt=null;});
     if(saved.cur&&H.board){const c=saved.cur;H.cur={ci:c.ci,li:c.li,q:H.board[c.ci][c.li],pts:c.pts,golden:c.golden,hidden:c.hidden||[],picked:-1,seq:++H.seq,final:!!c.final,answers:{},paused:true,remain:c.remain||H.duration*1000,graceUntil:Date.now()+25000};}
-    if(H.phase==='draw')H.phase='board';
+    if(H.phase==='draw'||H.phase==='dice')H.phase='board';
   }
   peer.on('open',()=>{keepAwake();renderHost();});
   peer.on('disconnected',()=>{try{peer.reconnect();}catch(e){}});
@@ -511,7 +511,7 @@ function saveHost(){
     phase:H.phase,used:[...H.used],golden:H.golden,wagerDone:H.wagerDone,roundMinutes:H.roundMinutes,roundEndsAt:H.roundEndsAt,roundWarned:H.roundWarned,timeUp:H.timeUp,
     board:H.board?H.board.map(col=>col.map(q=>Q.indexOf(q))):null,
     difficulty:H.difficulty,boardSize:H.boardSize,cats:H.cats,family:H.family,surprises:H.surprises,
-    players:H.players.map(p=>({name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,team:p.team,wager:p.wager||0,wagerSet:!!p.wagerSet,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest||null,steals:p.steals||0})),
+    players:H.players.map(p=>({name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,team:p.team,wager:p.wager||0,wagerSet:!!p.wagerSet,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest||null})),
     cur:H.cur?{ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,final:H.cur.final,remain:H.cur.paused?H.cur.remain:Math.max(0,H.deadline-Date.now())}:null}));}catch(e){}
 }
 function heartbeat(){
@@ -531,7 +531,7 @@ function playerGone(peerId){
 function onPlayerOffline(p){
   if(!H.cur||H.cur.paused)return;
   const turnP=H.players[H.turn];
-  if((H.phase==='question'&&turnP&&turnP.name===p.name)||H.phase==='final'||(H.phase==='steal'&&H.cur.steal&&H.cur.steal.claimer===p.name))pauseQuestion();
+  if((H.phase==='question'&&turnP&&turnP.name===p.name)||H.phase==='final')pauseQuestion();
 }
 function pauseQuestion(){
   if(!H.cur||H.cur.paused)return;
@@ -543,7 +543,7 @@ function resumeQuestion(){
   if(!H.cur||!H.cur.paused)return;
   H.cur.paused=false;H.deadline=Date.now()+H.cur.remain;
   clearInterval(H.timer);
-  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);if(H.cur.final)revealFinal();else if(H.phase==='steal')revealSteal(-1);else reveal(-1);}},250);
+  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);if(H.cur.final)revealFinal();else reveal(-1);}},250);
 }
 function levelMap(){
   const m={mix:[1,2,3,4,5],easy:[1,1,2,2,3],mid:[2,2,3,4,4],hard:[3,4,4,5,5]};
@@ -561,8 +561,8 @@ function newBoard(){
     const q=pool[Math.floor(Math.random()*pool.length)];picked.push(q);return q;
   }));
   markUsedQs(picked);
-  H.used=new Set();H.wagerDone=false;H.hostPaused=false;
-  H.players.forEach(p=>{p.wager=0;p.wagerSet=false;p.answered=0;p.bestStreak=0;p.fastest=null;p.steals=0;});
+  H.used=new Set();H.wagerDone=false;H.hostPaused=false;H.secondUsed=false;
+  H.players.forEach(p=>{p.wager=0;p.wagerSet=false;p.answered=0;p.bestStreak=0;p.fastest=null;});
   H.golden=Math.floor(Math.random()*H.cats.length)+'-'+Math.floor(Math.random()*levels.length);
   const cells=shuffle(H.cats.flatMap((_,ci)=>levels.map((_,li)=>ci+'-'+li)).filter(k=>k!==H.golden));
   H.surprises={};['speed','swap','gift'].forEach((t,i)=>{if(cells[i])H.surprises[cells[i]]=t;});
@@ -589,7 +589,7 @@ function hostMsg(c,d){
     }else{
       if(H.players.length>=8){c.send({t:'err',msg:'الغرفة ممتلئة (8 لاعبين).'});return;}
       const team=H.players.filter(x=>x.team===0).length<=H.players.filter(x=>x.team===1).length?0:1;
-      p={id:c.peer,name,score:0,streak:0,correct:0,help50:true,helpTime:true,online:true,team,lastSeen:Date.now(),wager:0,wagerSet:false,answered:0,bestStreak:0,fastest:null,rtt:null,steals:0};
+      p={id:c.peer,name,score:0,streak:0,correct:0,help50:true,helpTime:true,online:true,team,lastSeen:Date.now(),wager:0,wagerSet:false,answered:0,bestStreak:0,fastest:null,rtt:null};
       H.players.push(p);beep(880,.15);
     }
     H.conns[c.peer]=c;
@@ -614,10 +614,8 @@ function hostMsg(c,d){
   }
   const myTurn=H.players[H.turn]&&H.players[H.turn].id===p.id;
   if(d.t==='pick'&&H.phase==='board'&&myTurn)pickCell(d.ci,d.li,false);
-  if(d.t==='steal'&&H.phase==='steal'&&H.cur.steal&&!H.cur.steal.claimer&&!myTurn&&p.online)claimSteal(p);
   if(d.t==='answer'&&d.seq===H.seq){
     if(H.phase==='question'&&myTurn&&!H.cur.paused)answerQ(d.idx);
-    else if(H.phase==='steal'&&H.cur.steal&&H.cur.steal.claimer===p.name&&!H.cur.paused)answerSteal(d.idx);
     else if(H.phase==='final'&&!H.cur.paused)finalAnswer(p,d.idx);
   }
   if(d.t==='help'&&H.phase==='question'&&myTurn&&!H.cur.paused)useHelp(p,d.kind);
@@ -633,7 +631,7 @@ function pickCell(ci,li,final){
   H.used.add(key);
   const q=H.board[ci][li];
   const surprise=final?null:(key===H.golden?'golden':(H.surprises||{})[key]||null);
-  H.cur={ci,li,q,pts:(li+1)*100,golden:surprise==='golden',surprise,hidden:[],picked:-1,seq:++H.seq,final:!!final,answers:{},paused:false,startedAt:Date.now(),answerTimes:{},steal:null,commentary:'',surpriseNote:''};
+  H.cur={ci,li,q,pts:(li+1)*100,golden:surprise==='golden',surprise,hidden:[],picked:-1,seq:++H.seq,final:!!final,second:!!H.secondUsed,answers:{},paused:false,startedAt:Date.now(),answerTimes:{},commentary:'',surpriseNote:''};
   H.phase=final?'final':'question';
   const secs=surprise==='speed'?Math.min(H.duration,10):H.duration;
   H.cur.secs=secs;
@@ -659,56 +657,11 @@ function speedBonus(pts){
   const remain=Math.max(0,H.deadline-Date.now())/1000;
   const mult=(H.family||(H.cur&&H.cur.surprise==='speed'))?1:0.5;return Math.round(pts*mult*Math.min(1,remain/(H.cur&&H.cur.secs?H.cur.secs:H.duration)));
 }
-function startSteal(idx){
-  const others=H.players.filter((x,i)=>i!==H.turn&&x.online);
-  if(!others.length||H.cur.final){finishReveal(idx);return;}
-  const p=H.players[H.turn],q=H.cur.q;
-  p.answered=(p.answered||0)+1;p.streak=0;
-  H.cur.picked=idx;H.phase='steal';H.cur.paused=false;
-  H.cur.steal={claimer:null,windowEnds:Date.now()+(H.family?8000:6000)};
-  H.deadline=H.cur.steal.windowEnds;
-  H.cur.commentary=idx===-1?'⏰ انتهى الوقت... من يسرق السؤال؟':'❌ خطأ! فرصة ذهبية للبقية: من يسرق السؤال؟';
-  drumroll();
-  clearInterval(H.timer);
-  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);revealSteal(-1);}},200);
-  broadcast();renderHost();
-}
-function claimSteal(p){
-  H.cur.steal.claimer=p.name;H.cur.steal.startedAt=Date.now();
-  H.deadline=Date.now()+8000;H.cur.secs=8;
-  beep(1318,.2);
-  clearInterval(H.timer);
-  H.timer=setInterval(()=>{if(Date.now()>=H.deadline){clearInterval(H.timer);revealSteal(-1);}},200);
-  broadcast();renderHost();
-}
-function answerSteal(idx){
-  if(!H.cur||H.cur.hidden.includes(idx))return;
-  clearInterval(H.timer);revealSteal(idx);
-}
-function revealSteal(idx){
-  if(!H.cur||H.phase==='reveal')return;
-  const q=H.cur.q,claimer=H.cur.steal&&H.cur.steal.claimer;
-  const sp=H.players.find(x=>x.name===claimer);
-  H.phase='reveal';H.cur.paused=false;
-  let gained=0;
-  if(sp&&idx!==-1){
-    sp.answered=(sp.answered||0)+1;
-    if(idx===q[4]){
-      gained=Math.round(H.cur.pts/2)*(H.cur.golden?2:1);
-      sp.score+=gained;sp.streak++;sp.correct++;sp.steals=(sp.steals||0)+1;
-      sp.bestStreak=Math.max(sp.bestStreak||0,sp.streak);
-      H.cur.nextTurnIdx=H.players.indexOf(sp);
-      H.cur.commentary='🦸 سرقة ناجحة! '+sp.name+' خطف السؤال بنصف النقاط!';
-      applause();confetti(60);
-    }else{sp.streak=0;H.cur.commentary='😅 محاولة سرقة شجاعة، لكن الإجابة لم تصب.';}
-  }else H.cur.commentary=claimer?'⏰ انتهت مهلة السرقة!':'😴 لم يجرؤ أحد على السرقة!';
-  H.cur.stealResult={claimer:claimer||null,idx,gained};
-  H.cur.gained=gained;H.cur.bonus=0;
-  broadcast();renderHost();
-}
 function reveal(idx){
   if(!H.cur||H.phase==='reveal')return;
-  if(idx!==H.cur.q[4]&&!H.cur.final&&H.players.length>1){startSteal(idx);return;}
+  /* لا فرصة إضافية للبقية: الخطأ أو انتهاء الوقت يذهب بالنرد مباشرة،
+     والإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط ثم النرد
+     مهما كانت نتيجة السؤال الثاني (انظر زر الكشف وsecondQuestion). */
   finishReveal(idx);
 }
 function finishReveal(idx){
@@ -771,22 +724,32 @@ function startFinal(){
     if(!H.used.has(ci+'-'+li)){pickCell(ci,li,true);return;}
   H.phase='end';broadcast();renderHost();
 }
-function nextTurn(correct){
+function secondQuestion(){
+  /* الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط لنفس اللاعب:
+     يختار مربعاً آخر من جواله، وبعد هذا السؤال الثاني يعود
+     رئيس الجلسة إلى النرد مهما كانت نتيجته. */
+  if(H.phase!=='reveal'||!H.cur||H.cur.second||H.cur.picked!==H.cur.q[4])return;
+  H.secondUsed=true;H.cur=null;H.phase='board';
+  beep(1175,.25);broadcast();renderHost();
+}
+function rollDice(){
+  /* رئيس الجلسة يرمي النرد لاختيار لاعب السؤال التالي:
+     بعد الخطأ/الوقت مباشرة، أو بعد السؤال الثاني الإضافي
+     مهما كانت نتيجته، فلا سلسلة مفتوحة عند الصواب المتكرر. */
+  H.secondUsed=false;
+  if(H.phase==='dice'||H.phase==='draw')return;
   if(H.timeUp&&H.used.size<totalCells()&&!H.wagerDone){startWager();return;}
   if(H.timeUp){H.cur=null;H.phase='end';confetti(120);broadcast();renderHost();return;}
   if(H.used.size>=totalCells()){H.cur=null;H.phase='end';confetti(120);broadcast();renderHost();return;}
   if(H.used.size===totalCells()-1&&!H.wagerDone){startWager();return;}
-  if(H.cur&&H.cur.nextTurnIdx!=null&&H.mode!=='teams'){H.turn=H.cur.nextTurnIdx;}
-  else if(H.mode==='teams'){
-    const curTeam=H.players[H.turn]?H.players[H.turn].team:0;
-    for(let k=1;k<=H.players.length;k++){
-      const i=(H.turn+k)%H.players.length;
-      if(H.players[i].team!==curTeam){H.turn=i;break;}
-    }
-  }else if(!correct){
-    H.turn=(H.turn+1)%H.players.length;
-  }
-  H.cur=null;H.phase='board';
+  if(!H.players.length)return;
+  H.cur=null;H.phase='dice';
+  let n=0;const total=18+Math.floor(Math.random()*10);
+  const iv=setInterval(()=>{
+    H.drawIdx=Math.floor(Math.random()*H.players.length);
+    beep(500+H.drawIdx*60,.06);broadcast();renderHost();
+    if(++n>=total){clearInterval(iv);H.turn=H.drawIdx;H.phase='board';beep(1046,.4);broadcast();renderHost();}
+  },140);
   broadcast();renderHost();
 }
 function roundLabel(m){return m?('⏳ مدة الجولة: '+m+' دقيقة'):'⏳ مدة الجولة: بلا حد';}
@@ -795,7 +758,7 @@ function roundClockHtml(st){
   if(st.phase==='lobby')return '<div class="roundclock">'+roundLabel(st.roundMinutes)+'</div>';
   if(st.phase==='end')return '';
   return '<div class="roundclock" id="roundTmr">⏳ وقت الجولة المتبقي: --:--</div>'
-    +(st.timeUp?'<div class="stealbanner">⏰ انتهى وقت الجولة! نكمل السؤال الجاري ثم جولة الرهان والنتائج</div>':'');
+    +(st.timeUp?'<div class="alertbanner">⏰ انتهى وقت الجولة! نكمل السؤال الجاري ثم جولة الرهان والنتائج</div>':'');
 }
 function checkRoundTime(){
   if(!H||!H.roundMinutes||!H.roundEndsAt||H.phase==='lobby'||H.phase==='end')return;
@@ -803,7 +766,7 @@ function checkRoundTime(){
   if(left<=60000&&left>0&&!H.roundWarned){H.roundWarned=true;beep(880,.3);setTimeout(()=>beep(880,.3),350);broadcast();renderHost();}
   if(left<=0&&!H.timeUp){
     H.timeUp=true;beep(660,.4);setTimeout(()=>beep(660,.4),450);
-    if(H.phase==='board'||H.phase==='draw'){
+    if(H.phase==='board'||H.phase==='draw'||H.phase==='dice'){
       if(H.used.size<totalCells()&&!H.wagerDone){startWager();return;}
       endGame();return;
     }
@@ -824,12 +787,12 @@ function startDraw(){
 }
 function publicState(){
   const s={t:'state',phase:H.phase,code:H.code,duration:H.duration,turn:H.turn,mode:H.mode,hostNow:Date.now(),cats:H.cats,rows:levelMap().length,total:totalCells(),difficulty:H.difficulty,boardSize:H.boardSize,
-    family:H.family,roundMinutes:H.roundMinutes,roundEndsAt:H.roundEndsAt,timeUp:H.timeUp,players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online,team:p.team,wagerSet:!!p.wagerSet,rtt:p.rtt,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest,steals:p.steals||0})),
+    family:H.family,secondUsed:!!H.secondUsed,roundMinutes:H.roundMinutes,roundEndsAt:H.roundEndsAt,timeUp:H.timeUp,players:H.players.map(p=>({id:p.id,name:p.name,score:p.score,streak:p.streak,correct:p.correct,help50:p.help50,helpTime:p.helpTime,online:p.online,team:p.team,wagerSet:!!p.wagerSet,rtt:p.rtt,answered:p.answered||0,bestStreak:p.bestStreak||0,fastest:p.fastest})),
     used:[...H.used],drawIdx:H.drawIdx};
   if(H.cur){const q=H.cur.q;
     s.cur={ci:H.cur.ci,li:H.cur.li,pts:H.cur.pts,golden:H.cur.golden,hidden:H.cur.hidden,seq:H.cur.seq,
-      final:H.cur.final,paused:!!H.cur.paused,remain:H.cur.paused?H.cur.remain:Math.max(0,H.deadline-Date.now()),
-      answered:Object.keys(H.cur.answers||{}),q:q[2],opts:q[3],deadline:H.deadline,surprise:H.cur.surprise||null,surpriseNote:H.cur.surpriseNote||'',commentary:H.cur.commentary||'',steal:H.cur.steal?{claimer:H.cur.steal.claimer}:null,stealResult:H.cur.stealResult||null};
+      final:H.cur.final,second:!!H.cur.second,paused:!!H.cur.paused,remain:H.cur.paused?H.cur.remain:Math.max(0,H.deadline-Date.now()),
+      answered:Object.keys(H.cur.answers||{}),q:q[2],opts:q[3],deadline:H.deadline,surprise:H.cur.surprise||null,surpriseNote:H.cur.surpriseNote||'',commentary:H.cur.commentary||''};
     if(H.phase==='reveal'){s.cur.correct=q[4];s.cur.picked=H.cur.picked;s.cur.gained=H.cur.gained;s.cur.bonus=H.cur.bonus||0;s.cur.results=H.cur.results||null;s.cur.source=q[5];s.cur.explain=q[6];}
   }
   return s;
@@ -863,8 +826,6 @@ function revealHtml(st){
       +'<br><span class="small">الصحيح يكسب رهانه + مكافأة سرعة '+c.bonus+'، والخاطئ يخسر رهانه.</span>';
   }else if(c.picked===c.correct){
     head='✅ إجابة صحيحة! '+c.pts+' + '+c.bonus+' مكافأة سرعة'+(c.golden?' × 2 مربع ذهبي':'')+' = +'+c.gained+' نقطة';
-  }else if(c.stealResult){
-    head=c.stealResult.gained>0?'🦸 '+esc(c.stealResult.claimer)+' سرق السؤال وكسب +'+c.stealResult.gained+' نقطة (نصف النقاط'+(c.golden?' ×2 ذهبي':'')+')':'❌ لم تُسرق الإجابة الصحيحة';
   }else head=(c.picked===-1?'⏰ انتهى الوقت!':'❌ إجابة خاطئة');
   return '<div class="src">'+head+(c.surpriseNote?'<br>'+esc(c.surpriseNote):'')+(c.commentary?'<div class="commentary">'+esc(c.commentary)+'</div>':'')+'<br>'+esc(c.explain)+'<br><b>المصدر: '+esc(c.source)+'</b></div>';
 }
@@ -917,24 +878,25 @@ function renderHost(){
       +'<option value="5"'+(H.boardSize===5?' selected':'')+'>كاملة 5×5</option>'
       +'<option value="3"'+(H.boardSize===3?' selected':'')+'>سريعة 3×3</option></select></label><br>'
       +'<button class="ghost" onclick="copyRoomLink()">🔗 نسخ/مشاركة رابط الغرفة</button>'
-      +'<button '+(st.players.length?'':'disabled')+' onclick="startDraw()">🎲 ابدأ القرعة</button>'
+      +'<button '+(st.players.length?'':'disabled')+' onclick="startDraw()">🎲 ارمِ النرد لاختيار من يبدأ</button>'
       +(st.players.length?'':'<div class="small">بانتظار انضمام اللاعبين...</div>')+'</div>';
     app.innerHTML=h;
     try{if(typeof QRCode!=='undefined')new QRCode($('qr'),{text:link,width:270,height:270});else $('qr').textContent=link;}catch(e){$('qr').textContent=link;}
     return;
   }
   h+=roundClockHtml(st);
-  if(st.phase==='draw'){
-    h+='<div class="draw">🎲 القرعة تختار من يبدأ...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
+  if(st.phase==='draw'||st.phase==='dice'){
+    h+='<div class="draw">🎲 '+(st.phase==='draw'?'النرد يختار من يبدأ...':'النرد يختار اللاعب التالي...')+'<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'
+      +'<div class="small" style="text-align:center">الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div>'+playersHtml(st);
   }else if(st.phase==='board'){
-    h='<div class="turnbanner">🎯 الدور على: '+esc(st.players[st.turn].name)+'</div>'+playersHtml(st)+boardHtml(st,false)
+    h='<div class="turnbanner">🎯 الدور على: '+esc(st.players[st.turn].name)+(st.secondUsed?' ⭐ سؤاله الثاني والأخير':'')+'</div>'+playersHtml(st)+boardHtml(st,false)
       +hostControlsHtml(st);
   }else if(st.phase==='wager'){
     const done=st.players.filter(p=>p.wagerSet).length;
     h='<div class="turnbanner">🏁 جولة الرهان الأخيرة</div>'+playersHtml(st)
       +'<div class="card">يراهن كل لاعب من جواله بجزء من نقاطه على السؤال الأخير، ويجيب الجميع.<br>راهن حتى الآن: '+done+' من '+st.players.length
       +'<br><button onclick="startFinal()">ابدأ السؤال الأخير</button></div>'+hostControlsHtml(st);
-  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'||st.phase==='steal'){
+  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'){
     const c=st.cur;
     h=playersHtml(st)
       +'<div class="timer" id="tmr"></div>'
@@ -946,11 +908,15 @@ function renderHost(){
           let cls='opt';if(c.hidden.includes(i))cls+=' hidden';
           if(st.phase==='reveal'){if(i===c.correct)cls+=' correct';else if(i===c.picked)cls+=' wrong';}
           return '<div class="'+cls+'">'+esc(o)+'</div>';}).join('')+'</div>';
-    if(st.phase==='steal')h+='<div class="stealbanner">'+(c.steal&&c.steal.claimer?'🦸 '+esc(c.steal.claimer)+' يسرق السؤال الآن! أجب بسرعة!':'🚨 فرصة سرقة! أول من يضغط زر السرقة من جواله يجيب بنصف النقاط!')+'</div>';
     if(st.phase!=='reveal')h+=hostControlsHtml(st);
     if(st.phase==='reveal'){
       h+=revealHtml(st)
-        +'<div style="text-align:center"><button onclick="nextTurn('+(c.picked===c.correct)+')">'+(H.used.size>=totalCells()?'النتيجة النهائية':(H.used.size===totalCells()-1?'جولة الرهان 🏁':'السؤال التالي'))+'</button></div>';
+        +'<div class="small" style="text-align:center">الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div>'
+        +'<div style="text-align:center">'
+        +(c.picked===c.correct&&!c.second&&!c.final&&H.used.size<totalCells()&&!(H.used.size===totalCells()-1&&!H.wagerDone)&&!H.timeUp
+          ?'<button onclick="secondQuestion()">⭐ إجابة صحيحة! سؤال ثانٍ واحد فقط لـ'+esc(st.players[st.turn].name)+'</button>'
+          :'<button onclick="rollDice()">'+(H.used.size>=totalCells()?'النتيجة النهائية':(H.used.size===totalCells()-1&&!H.wagerDone?'جولة الرهان 🏁':'🎲 ارمِ النرد لاختيار لاعب'))+'</button>')
+        +'</div>';
     }
   }else if(st.phase==='end'){
     const sorted=[...st.players].sort((a,b)=>b.score-a.score);
@@ -967,12 +933,12 @@ function renderHost(){
 function endGame(){clearInterval(H.timer);H.phase='end';H.cur=null;fanfare();confetti(120);broadcast();renderHost();}
 function hostControlsHtml(st){
   let h='<div class="controls">';
-  if(st.phase==='question'||st.phase==='final'||st.phase==='steal'){
+  if(st.phase==='question'||st.phase==='final'){
     h+='<button class="ghost" onclick="skipQuestion()">⏭ تخطي السؤال</button>'
       +(H.hostPaused?'<button class="ghost" onclick="hostResume()">▶️ استئناف المؤقت</button>'
                      :'<button class="ghost" onclick="hostPause()">⏸ إيقاف المؤقت</button>');
   }
-  if(st.phase==='board'||st.phase==='question'||st.phase==='wager'||st.phase==='final'||st.phase==='steal')
+  if(st.phase==='board'||st.phase==='question'||st.phase==='wager'||st.phase==='final'||st.phase==='dice')
     h+='<button class="ghost" onclick="if(confirm(\'إنهاء الجولة الآن وإظهار النتائج؟\'))endGame()">🏁 إنهاء الجولة</button>';
   if(st.phase==='end'||st.phase==='board')
     h+='<button class="ghost" onclick="restartRound()">🔄 إعادة جولة بنفس اللاعبين</button>';
@@ -984,7 +950,6 @@ function hostControlsHtml(st){
 function skipQuestion(){
   if(!H.cur)return;clearInterval(H.timer);
   if(H.cur.final){revealFinal();return;}
-  if(H.phase==='steal'){revealSteal(-1);return;}
   H.cur.picked=-1;finishReveal(-1);
 }
 function hostPause(){
@@ -1020,13 +985,11 @@ function summaryHtml(st){
   const acc=ps.map(p=>({p,v:p.answered?Math.round(100*p.correct/p.answered):0})).sort((a,b)=>b.v-a.v)[0];
   const fast=ps.filter(p=>p.fastest!=null).sort((a,b)=>a.fastest-b.fastest)[0];
   const streak=ps.slice().sort((a,b)=>(b.bestStreak||0)-(a.bestStreak||0))[0];
-  const thief=ps.slice().sort((a,b)=>(b.steals||0)-(a.steals||0))[0];
   const card=(icon,title,name,detail)=>'<div class="ach">'+icon+'<b>'+title+'</b>'+esc(name)+'<br><span class="small">'+detail+'</span></div>';
   return '<div class="src">🏅 بطاقات إنجاز الجولة<div class="achgrid">'
     +card('🎯','الأدق',acc.p.name,acc.v+'٪ إجابات صحيحة')
     +(fast?card('⚡','الأسرع',fast.name,(fast.fastest/1000).toFixed(1)+' ثانية'):'')
     +card('🔥','أطول سلسلة',streak.name,(streak.bestStreak||0)+' إجابات متتالية')
-    +card('🦸','ملك السرقة',thief.name,(thief.steals||0)+' سرقات ناجحة')
     +'</div></div>';
 }
 function progressHtml(st){
@@ -1050,7 +1013,7 @@ function tickTimer(st){
       rc.classList.toggle('warn',left<=60000);
     }
     const el=$('tmr');
-    if(el&&st.cur&&(st.phase==='question'||st.phase==='final'||st.phase==='steal')){
+    if(el&&st.cur&&(st.phase==='question'||st.phase==='final')){
       if(st.cur.paused){el.textContent='⏸ '+Math.ceil(st.cur.remain/1000);}
       else{const s=Math.max(0,Math.ceil((st.cur.deadline-clockOffset-Date.now())/1000));
         el.textContent='⏱ '+s;if(s<=5&&s>0)beep(1200,.05);}
@@ -1161,7 +1124,6 @@ function sendAnswer(i,seq){
 }
 function sendHelp(kind){if(P&&P.conn)P.conn.send({t:'help',kind});}
 function sendReact(e){if(P&&P.conn){floatEmoji(e,P.name);P.conn.send({t:'react',emoji:e});}}
-function sendSteal(){if(P&&P.conn){beep(1318,.15);P.conn.send({t:'steal'});}}
 function reactBar(){return '<div class="reactbar">'+['👏','❤️','😂','🔥','🎉','😮'].map(e=>'<button class="ghost" onclick="sendReact(\''+e+'\')">'+e+'</button>').join('')+'</div>';}
 function sendWager(){
   const v=Math.max(0,Math.floor(+($('wager').value)||0));
@@ -1178,12 +1140,13 @@ function renderPlayer(reconnecting){
   if(st.phase!=='end')P.celebrated=false;
   if(st.phase==='lobby'){
     h+='<div class="controls"><button class="ghost" onclick="goBack()">↩️ رجوع</button></div>'
-      +'<div class="card"><h2>'+(P.spectator?'📺 شاشة التلفزيون':'أهلاً '+esc(me?me.name:P.name)+' 👋')+'</h2><div>'+(P.spectator?'تعرض الغرفة ':'أنت في الغرفة ')+esc(st.code)+(st.mode==='teams'?' • '+(me&&me.team===0?'🔵 الفريق الأول':'🟠 الفريق الثاني'):'')+'</div>'+playersHtml(st)+'<div class="small">بانتظار المضيف لبدء القرعة...</div></div>';
-  }else if(st.phase==='draw'){
-    h+='<div class="draw">🎲 القرعة...<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'+playersHtml(st);
+      +'<div class="card"><h2>'+(P.spectator?'📺 شاشة التلفزيون':'أهلاً '+esc(me?me.name:P.name)+' 👋')+'</h2><div>'+(P.spectator?'تعرض الغرفة ':'أنت في الغرفة ')+esc(st.code)+(st.mode==='teams'?' • '+(me&&me.team===0?'🔵 الفريق الأول':'🟠 الفريق الثاني'):'')+'</div>'+playersHtml(st)+'<div class="small">بانتظار رئيس الجلسة لرمي النرد... الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div></div>';
+  }else if(st.phase==='draw'||st.phase==='dice'){
+    h+='<div class="draw">🎲 '+(st.phase==='draw'?'النرد يختار من يبدأ...':'النرد يختار اللاعب التالي...')+'<br>'+esc(st.players[st.drawIdx||0].name)+'</div>'
+      +'<div class="small" style="text-align:center">الإجابة الصحيحة تمنح سؤالاً ثانياً واحداً فقط، ثم النرد يختار اللاعب التالي</div>'+playersHtml(st);
   }else if(st.phase==='board'){
     h+='<div class="controls"><button class="ghost" onclick="goBack()">↩️ رجوع</button></div>'
-      +'<div class="turnbanner">'+(myTurn?'🎯 دورك! اختر مربعاً':'الدور على '+esc(st.players[st.turn].name))+'</div>'
+      +'<div class="turnbanner">'+(myTurn?'🎯 دورك! اختر مربعاً':'الدور على '+esc(st.players[st.turn].name))+(st.secondUsed?' ⭐ السؤال الثاني والأخير':'')+'</div>'
       +playersHtml(st)+boardHtml(st,myTurn);
   }else if(st.phase==='wager'&&P.spectator){
     h+='<div class="card"><h2>🏁 جولة الرهان</h2><div class="small">اللاعبون يراهنون الآن من جوالاتهم...</div></div>'+playersHtml(st);
@@ -1192,9 +1155,9 @@ function renderPlayer(reconnecting){
     h+='<div class="card"><h2>🏁 جولة الرهان</h2>نقاطك: '+(me?me.score:0)+'<br>كم تراهن على السؤال الأخير؟ الصحيح يكسب رهانه والخاطئ يخسره.<br>'
       +'<input id="wager" type="number" min="0" max="'+max+'" value="0" inputmode="numeric"><br>'
       +'<button onclick="sendWager()">إرسال الرهان</button></div>'+playersHtml(st);
-  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'||st.phase==='steal'){
+  }else if(st.phase==='question'||st.phase==='final'||st.phase==='reveal'){
     const c=st.cur;
-    const canAnswer=!P.spectator&&(st.phase==='final'||(myTurn&&st.phase==='question')||(st.phase==='steal'&&c.steal&&c.steal.claimer===P.name))&&!c.paused&&P.answeredSeq!==c.seq;
+    const canAnswer=!P.spectator&&(st.phase==='final'||(myTurn&&st.phase==='question'))&&!c.paused&&P.answeredSeq!==c.seq;
     h+=playersHtml(st)+'<div class="timer" id="tmr"></div>'
       +'<div class="turnbanner">'+(c.final?(P.spectator?'🏁 السؤال الأخير — الجميع يجيب!':'🏁 السؤال الأخير — أجب أنت أيضاً!'):(myTurn?'🎯 دورك!':'الدور على '+esc(st.players[st.turn].name)))+'</div>'
       +'<div style="text-align:center;font-size:22px">'+CATS[(st.cats||[0,1,2,3,4])[c.ci]]+' • '+c.pts+' نقطة'+surpriseLabel(c)+'</div>'
@@ -1210,12 +1173,6 @@ function renderPlayer(reconnecting){
         +'<button class="ghost" '+(me.helpTime?'':'disabled')+' onclick="sendHelp(\'time\')">⏱ +15 ثانية</button></div>';
     }
     if(st.phase==='question'&&!myTurn)h+='<div style="text-align:center" class="small">'+esc(st.players[st.turn].name)+' يجيب الآن...</div>';
-    if(st.phase==='steal'){
-      if(c.steal&&c.steal.claimer===P.name)h+='<div class="stealbanner">🦸 أنت تسرق السؤال! أجب الآن بنصف النقاط!</div>';
-      else if(c.steal&&c.steal.claimer)h+='<div class="stealbanner">🦸 '+esc(c.steal.claimer)+' سبقك إلى السرقة!</div>';
-      else if(!myTurn&&!P.spectator)h+='<div style="text-align:center"><button style="font-size:30px;padding:20px 40px" onclick="sendSteal()">🚨 اسرق السؤال!</button><div class="small">أول من يضغط يجيب بنصف النقاط</div></div>';
-      else h+='<div class="stealbanner">😬 سؤالك مهدد بالسرقة!</div>';
-    }
     if(st.phase==='final'&&P.answeredSeq===c.seq)h+='<div style="text-align:center" class="small">✅ وصلت إجابتك، بانتظار البقية...</div>';
     if(st.phase==='reveal')h+=revealHtml(st);
   }else if(st.phase==='end'){
@@ -1232,30 +1189,19 @@ function renderPlayer(reconnecting){
 }
 
 /* ---------- HOME ---------- */
-/* صور مراقد أهل البيت (عليهم السلام) من Wikimedia Commons بتراخيص حرة،
-   مع ذكر المصدر والترخيص في تذييل الصفحة الرئيسية. */
-const SHRINES=[
- {name:'مرقد الإمام الحسين (عليه السلام) — كربلاء',img:'images/karbala.svg',by:'Alhakeem.ali',lic:'CC BY-SA 4.0',page:'https://commons.wikimedia.org/wiki/File:Karbala.j.jpg'},
- {name:'مرقد الإمام علي (عليه السلام) — النجف',img:'images/najaf.svg',by:'Goudarz.memar',lic:'CC BY-SA 4.0',page:'https://commons.wikimedia.org/wiki/File:Shrine_of_Imam_Ali_Najaf_August_2023.jpg'},
- {name:'مرقد الكاظمين (عليهما السلام) — بغداد',img:'images/kadhimiya.svg',by:'Jafaralshamma',lic:'CC BY-SA 3.0',page:'https://commons.wikimedia.org/wiki/File:Al-Khadhumain_shrine_in_baghdad.jpg'},
- {name:'مرقد العسكريين (عليهما السلام) — سامراء',img:'images/samarra.svg',by:'Ernst Herzfeld',lic:'ملك عام',page:'https://commons.wikimedia.org/wiki/File:Excavation_of_Samarra_(Iraq),_Shiite_Shrine_Complex,_East_View_of_the_Domes_of_Shrine_of_Imam_al-Hadi_and_Imam_al-Askari,_and_of_Ghaibat_al-Mahdi.jpg'},
- {name:'مرقد الإمام الرضا (عليه السلام) — مشهد',img:'images/mashhad.svg',by:'Mousavizade',lic:'CC BY-SA 4.0',page:'https://commons.wikimedia.org/wiki/File:1356_Haram_Mashhad_(10).jpg'},
- {name:'مرقد السيدة فاطمة المعصومة (عليها السلام) — قم',img:'images/qom.svg',by:'Amir Pashaei',lic:'CC BY-SA 4.0',page:'https://commons.wikimedia.org/wiki/File:Fatima_Masumeh_Shrine,_Qom,_Iran.jpg'}
-];
+/* صور مراقد أهل البيت (عليهم السلام) مدمجة في التصميم نفسه،
+   دون أسماء أو مصادر مكتوبة عليها أو تحتها في الواجهة.
+   توثيق المصادر والتراخيص في README المستودع فقط. */
+const SHRINES=[{img:'images/karbala.svg'},{img:'images/najaf.svg'},{img:'images/kadhimiya.svg'},{img:'images/samarra.svg'},{img:'images/mashhad.svg'},{img:'images/qom.svg'}];
 /* صورة مرقد لكل فئة: سيرة، قرآن، فقه، تاريخ، أدعية */
 const CAT_SHRINE=[1,0,2,3,5];
-function shrinesHtml(){
-  return '<details class="credits small"><summary>مصادر صور المراقد وتراخيصها (Wikimedia Commons)</summary>'
-    +SHRINES.map(sh=>esc(sh.name)+' — تصوير: '+esc(sh.by)+' — '+esc(sh.lic)+' — <a style="color:#fde68a" href="'+sh.page+'" target="_blank" rel="noopener">صفحة الصورة</a>').join('<br>')
-    +'</details>';
-}
 function showHome(){
   if(P){P.dead=true;clearInterval(P.watch);clearTimeout(P.joinTimer);try{P.peer.destroy();}catch(e){}P=null;}
   const room=new URLSearchParams(location.search).get('room')||'';
   let savedHost=null,savedPlayer=null;
   try{savedHost=JSON.parse(localStorage.getItem('shiaquiz-host')||'null');}catch(e){}
   try{savedPlayer=JSON.parse(localStorage.getItem('shiaquiz-player')||'null');}catch(e){}
-  app.innerHTML=shrinesHtml()+'<div class="card"><h2>📺 شاشة التلفزيون (المضيف)</h2>'
+  app.innerHTML='<div class="card"><h2>📺 شاشة التلفزيون (المضيف)</h2>'
     +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button>'
     +'<br><button class="ghost" onclick="castToTV()">📺 ابث على التلفزيون عبر الواي فاي</button>'
     +'<div class="small">أنشئ الغرفة أولاً ثم ابثها، أو ابث الآن وافتح اللعبة على التلفزيون وأنشئ الغرفة منه.</div>'
@@ -1265,7 +1211,7 @@ function showHome(){
     +'<input id="pname" placeholder="اسمك" maxlength="20" value="'+esc(savedPlayer&&!room?savedPlayer.name:'')+'"><br>'
     +'<input id="pcode" placeholder="رمز الغرفة" inputmode="numeric" maxlength="4" value="'+esc(room||(savedPlayer?savedPlayer.code:''))+'"><br>'
     +'<button onclick="joinFromForm()">دخول اللعبة</button></div>'
-    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين، فردي أو فرق). القرعة تختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله. فيه سرقة سؤال عند الخطأ، ومربعات مفاجأة (ذهبي وسرعة وتبديل وهدية)، وتفاعلات حية، ووضع تحدي العائلة، ووسيلتا مساعدة ومكافأة سرعة وجولة رهان أخيرة يجيب فيها الجميع، ولوحة سريعة 3×3 ومستويات صعوبة. أزرار 1-4 من لوحة المفاتيح تختار الإجابة. إذا انقطع جوالك ورجعت بنفس الاسم والرمز تكمل بنقاطك.</div>'
+    +'<div class="card small">طريقة اللعب: افتح اللعبة على التلفزيون وأنشئ غرفة، ثم يدخل اللاعبون من جوالاتهم بنفس الرابط ورمز الغرفة (حتى 8 لاعبين، فردي أو فرق). النرد يختار من يبدأ، وصاحب الدور يختار المربع ويجيب من جواله فإن أجاب صح أُعطي سؤالاً ثانياً واحداً فقط، وبعده يعود رئيس الجلسة إلى النرد لاختيار لاعب مهما كانت نتيجة السؤال الثاني؛ وإن أخطأ أو انتهى وقته عاد رئيس الجلسة للنرد مباشرة دون فرصة إضافية للبقية. فيه مربعات مفاجأة (ذهبي وسرعة وتبديل وهدية)، وتفاعلات حية، ووضع تحدي العائلة، ووسيلتا مساعدة ومكافأة سرعة وجولة رهان أخيرة يجيب فيها الجميع، ولوحة سريعة 3×3 ومستويات صعوبة. أزرار 1-4 من لوحة المفاتيح تختار الإجابة. إذا انقطع جوالك ورجعت بنفس الاسم والرمز تكمل بنقاطك.</div>'
     +'<div class="small" style="text-align:center">النسخة المطوّرة '+VERSION+' • 200 سؤال موثّق</div>';
 }
 function restoreHost(){
