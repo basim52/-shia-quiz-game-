@@ -203,6 +203,49 @@ box-shadow:inset 0 -3px 6px rgba(146,96,10,.55),0 3px 0 rgba(0,0,0,.4),0 7px 12p
 .floatemoji{filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
 body.hc .ic{filter:none}
 body.hc button,body.hc .cell,body.hc .opt,body.hc .card{box-shadow:none}
+/* وضع الميدان */
+.midan-top{display:flex;align-items:center;gap:10px;margin:8px 0}
+.midan-menu{width:auto!important;padding:8px 14px!important;margin:0!important}
+.midan-title{font-size:1.35rem;font-weight:800}
+.midan-teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.midan-teambox{border:2px solid #15803d;border-radius:14px;padding:10px}
+.midan-teambox label,.midan-q label{display:block;margin:8px 0 4px;font-weight:700}
+.midan-counts{display:flex;gap:6px;flex-wrap:wrap}
+.midan-counts button{width:44px!important;padding:8px 0!important;margin:0!important}
+.midan-on{background:#15803d!important;color:#fff!important}
+.midan-cats{display:flex;gap:8px;flex-wrap:wrap}
+.midan-cats button{width:auto!important;padding:10px 14px!important;margin:0!important}
+.midan-scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.midan-score{border:2px solid #15803d;border-radius:14px;padding:8px;text-align:center}
+.midan-score b{display:block}
+.midan-score span{font-size:1.7rem;font-weight:900;color:#15803d}
+.midan-score small{display:block;opacity:.85}
+.midan-turn{box-shadow:0 0 0 3px #d4a017 inset}
+.midan-board{display:flex;flex-direction:column;gap:8px}
+.midan-row{display:grid;grid-template-columns:minmax(86px,1.4fr) repeat(5,1fr);gap:6px;align-items:stretch}
+.midan-cat{font-weight:800;display:flex;align-items:center;padding:6px;border-radius:10px;background:#15803d;color:#fff;font-size:.92rem}
+.midan-cell{margin:0!important;padding:14px 2px!important;font-weight:900;font-size:1.05rem}
+.midan-cell:disabled{opacity:.35}
+.midan-question{font-size:1.35rem;font-weight:800;line-height:1.7;margin:14px 0}
+.midan-answer{font-size:1.2rem;margin:10px 0}
+.midan-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.midan-opts button{margin:0!important}
+.midan-helps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.midan-helps button{width:auto!important;flex:1;margin:0!important}
+.midan-timer{height:10px;border-radius:6px;background:rgba(127,127,127,.25);overflow:hidden}
+#mTimerBar{height:100%;width:100%;background:#d4a017;transition:width 1s linear}
+@media(max-width:560px){
+ .midan-teams{grid-template-columns:1fr}
+ .midan-row{grid-template-columns:minmax(64px,1.2fr) repeat(5,1fr);gap:4px}
+ .midan-cat{font-size:.78rem;padding:4px}
+ .midan-cell{font-size:.9rem;padding:12px 0!important}
+ .midan-opts{grid-template-columns:1fr}
+ .midan-question{font-size:1.15rem}
+}
+@media(max-height:500px){
+ .midan-cell{padding:8px 0!important}
+ .midan-question{margin:8px 0}
+}
 </style>
 </head>
 <body>
@@ -963,7 +1006,7 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- HOST ---------- */
-const VERSION='5.0';
+const VERSION='5.1';
 /* إعدادات اتصال متوافقة مع Safari على الآيفون:
    - خوادم STUN متعددة + خوادم TURN مجانية احتياطية (PeerJS وOpenRelay)
      لعبور الشبكات الصعبة (بيانات الجوال، راوترات مقيدة).
@@ -1103,7 +1146,7 @@ function newBoard(){
   H.board=H.cats.map(ci=>levels.map(lv=>{
     let pool=Q.filter(q=>q[0]===ci&&q[1]===lv&&!seen.has(q[2])&&!picked.includes(q));
     if(!pool.length){/* استُنفدت خلية الفئة/المستوى: أعد الأقدم استعمالاً فقط حتى لا يعود سؤال قريب */
-      const order=usedList();pool=Q.filter(q=>q[0]===ci&&q[1]===lv&&!picked.includes(q))
+      const order=JSON.parse(localStorage.getItem('shiaquiz-used-qs')||'[]');pool=Q.filter(q=>q[0]===ci&&q[1]===lv&&!picked.includes(q))
         .sort((a,b)=>order.indexOf(a[2])-order.indexOf(b[2])).slice(0,6);}
     const q=pool[Math.floor(Math.random()*pool.length)];picked.push(q);return q;
   }));
@@ -1818,7 +1861,7 @@ function showHome(){
   let savedHost=null,savedPlayer=null;
   try{savedHost=JSON.parse(localStorage.getItem('shiaquiz-host')||'null');}catch(e){}
   try{savedPlayer=JSON.parse(localStorage.getItem('shiaquiz-player')||'null');}catch(e){}
-  app.innerHTML='<div class="card"><h2>'+ic('tv')+' شاشة التلفزيون (المضيف)</h2>'
+  app.innerHTML=midanHomeCard()+'<div class="card"><h2>'+ic('tv')+' شاشة التلفزيون (المضيف)</h2>'
     +'<button onclick="hostCreate()">إنشاء غرفة جديدة</button>'
     +'<br><button class="ghost" onclick="castToTV()">'+ic('tv')+'ابث على التلفزيون عبر الواي فاي</button>'
     +'<div class="small">أنشئ الغرفة أولاً ثم ابثها، أو ابث الآن وافتح اللعبة على التلفزيون وأنشئ الغرفة منه.</div>'
@@ -1859,6 +1902,239 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     playerJoin(room,'شاشة التلفزيون',false,true);
   }else showHome();
 })();
+
+/* ===== وضع الميدان: فريقان على شاشة واحدة، بلا غرف وبلا بث =====
+   مستوحى من فكرة تحديات الفريقين، بتصميم وأسئلة هذه اللعبة نفسها. */
+const MIDAN_KEY='shiaquiz-midan';
+const MIDAN_VALUES=[100,200,300,500,1000];
+const MIDAN_TIE=[["كم عدد أجزاء القرآن الكريم؟", 30], ["كم عدد سور القرآن الكريم؟", 114], ["كم عدد أئمة أهل البيت عليهم السلام؟", 12], ["في أي عام هجري وقعت واقعة كربلاء؟", 61], ["كم عدد أبواب الجنة في الروايات المشهورة؟", 8], ["كم ليلة في شهر رمضان في أطول تقدير؟", 30]];
+let MDN=null, mdnTimer=null;
+function midanSave(){try{if(MDN)localStorage.setItem(MIDAN_KEY,JSON.stringify(MDN));}catch(e){}}
+function midanLoad(){try{return JSON.parse(localStorage.getItem(MIDAN_KEY)||'null');}catch(e){return null;}}
+function midanHomeCard(){
+  const s=midanLoad();
+  return '<div class="card midan-card"><h2>🏟️ الميدان — فريقان على شاشة واحدة</h2>'
+   +'<div class="small">بلا غرف وبلا بث: سمّوا الفريقين ولاعبيهما، اختاروا الفئات، وتناوبوا اختيار قيمة السؤال. لكل فريق مساعدات: اختيارات، دبل، ومرور بلطف.</div>'
+   +'<button onclick="midanSetup()">ابدأ الميدان</button>'
+   +(s&&s.phase&&s.phase!=='setup'&&s.phase!=='done'?'<br><button class="ghost" onclick="midanResume()">▶ استئناف الميدان: '+esc(s.teams[0].name)+' '+s.teams[0].score+' × '+s.teams[1].score+' '+esc(s.teams[1].name)+'</button>':'')
+   +'</div>';
+}
+function midanSetup(){
+  clearInterval(mdnTimer);
+  MDN={phase:'setup',teams:[{name:'الفريق الأول',players:[''],score:0,help:{choices:1,double:1,pass:1},next:0},
+                          {name:'الفريق الثاني',players:[''],score:0,help:{choices:1,double:1,pass:1},next:0}],
+     cats:[0,1,2,3,4],board:[],used:[],turn:0,current:null,tieUsed:[]};
+  midanRenderSetup();
+}
+function midanResume(){const s=midanLoad();if(!s){midanSetup();return;}MDN=s;midanRender();}
+function midanMenu(){clearInterval(mdnTimer);midanSave();showHome();}
+function midanHead(){
+  return '<div class="midan-top"><button class="ghost midan-menu" onclick="midanMenu()">⌂ القائمة</button>'
+   +'<div class="midan-title">🏟️ الميدان</div></div>';
+}
+function midanTeamInputs(t){
+  const team=MDN.teams[t];
+  let h='<div class="midan-teambox"><label>اسم الفريق '+(t+1)+'</label>'
+   +'<input id="mteam'+t+'" maxlength="24" value="'+esc(team.name)+'" oninput="MDN.teams['+t+'].name=this.value">'
+   +'<label>عدد لاعبي الفريق</label><div class="midan-counts">';
+  for(let n=1;n<=6;n++)h+='<button type="button" class="'+(team.players.length===n?'midan-on':'ghost')+'" onclick="midanSetCount('+t+','+n+')">'+n+'</button>';
+  h+='</div><label>أسماء اللاعبين</label>';
+  team.players.forEach((p,i)=>{h+='<input placeholder="لاعب '+(i+1)+'" maxlength="20" value="'+esc(p)+'" oninput="MDN.teams['+t+'].players['+i+']=this.value">';});
+  return h+'</div>';
+}
+function midanSyncNames(){
+  [0,1].forEach(t=>{const el=document.getElementById('mteam'+t);if(el)MDN.teams[t].name=el.value;});
+  document.querySelectorAll('.midan-teambox').forEach((box,t)=>{
+    const ins=box.querySelectorAll('input'); /* الأول اسم الفريق */
+    MDN.teams[t].players=[...ins].slice(1).map(i=>i.value);
+  });
+}
+function midanSetCount(t,n){
+  midanSyncNames();
+  const p=MDN.teams[t].players;
+  while(p.length<n)p.push(''); p.length=n;
+  midanRenderSetup();
+}
+function midanToggleCat(c){
+  midanSyncNames();
+  const i=MDN.cats.indexOf(c);
+  if(i>=0){if(MDN.cats.length<=3){alert('اختر 3 فئات على الأقل');return;}MDN.cats.splice(i,1);}
+  else MDN.cats.push(c);
+  MDN.cats.sort();midanRenderSetup();
+}
+function midanRenderSetup(){
+  app.innerHTML=midanHead()+'<div class="card"><h2>تجهيز الميدان</h2>'
+   +'<div class="midan-teams">'+midanTeamInputs(0)+midanTeamInputs(1)+'</div>'
+   +'<h3>اختاروا الفئات (3 إلى 5)</h3><div class="midan-cats">'
+   +CATS.map((c,i)=>'<button type="button" class="'+(MDN.cats.includes(i)?'midan-on':'ghost')+'" onclick="midanToggleCat('+i+')">'+(MDN.cats.includes(i)?'✓ ':'')+esc(c)+'</button>').join('')
+   +'</div><div class="small">كل فئة فيها أسئلة بقيم 100 و200 و300 و500 و1000. الفريقان يتناوبان الاختيار، وداخل كل فريق يتناوب اللاعبون على الإجابة.</div>'
+   +'<button onclick="midanStart()">🏁 ابدأ التحدي</button></div>';
+  window.scrollTo(0,app.offsetTop-8);
+}
+function midanPick(ci,lv,picked){
+  const seen=new Set(JSON.parse(localStorage.getItem('shiaquiz-used-qs')||'[]'));
+  let pool=Q.filter(q=>q[0]===ci&&q[1]===lv&&!seen.has(q[2])&&!picked.includes(q));
+  if(!pool.length){
+    const order=JSON.parse(localStorage.getItem('shiaquiz-used-qs')||'[]');
+    pool=Q.filter(q=>q[0]===ci&&q[1]===lv&&!picked.includes(q))
+      .sort((a,b)=>order.indexOf(a[2])-order.indexOf(b[2])).slice(0,6);
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function midanStart(){
+  midanSyncNames();
+  MDN.teams.forEach((t,i)=>{
+    t.name=(t.name||'').trim()||('الفريق '+(i+1));
+    t.players=t.players.map((p,j)=>(p||'').trim()||('لاعب '+(j+1)));
+    t.score=0;t.help={choices:1,double:1,pass:1};t.next=0;
+  });
+  const picked=[];
+  MDN.board=MDN.cats.map(ci=>MIDAN_VALUES.map((v,li)=>{
+    const q=midanPick(ci,li+1,picked);picked.push(q);
+    return {q:Q.indexOf(q),value:v,done:false};
+  }));
+  markUsedQs(picked);
+  MDN.used=[];MDN.turn=0;MDN.current=null;MDN.phase='board';MDN.tieUsed=[];
+  midanSave();midanRender();
+}
+function midanPlayer(t){const team=MDN.teams[t];return team.players[team.next%team.players.length];}
+function midanScoreBar(){
+  return '<div class="midan-scores">'+MDN.teams.map((t,i)=>
+    '<div class="midan-score'+(MDN.turn===i&&MDN.phase!=='done'?' midan-turn':'')+'"><b>'+esc(t.name)+'</b>'
+    +'<span>'+t.score+'</span><small>'+t.players.length+' لاعب · الدور: '+esc(midanPlayer(i))+'</small></div>').join('')
+    +'</div>';
+}
+function midanRender(){
+  clearInterval(mdnTimer);
+  if(!MDN||MDN.phase==='setup'){midanRenderSetup();return;}
+  if(MDN.phase==='question'){midanRenderQuestion();return;}
+  if(MDN.phase==='reveal'){midanRenderReveal();return;}
+  if(MDN.phase==='tie'){midanRenderTie();return;}
+  if(MDN.phase==='done'){midanRenderDone();return;}
+  const left=MDN.board.flat().filter(c=>!c.done).length;
+  let h=midanHead()+midanScoreBar()
+   +'<div class="card"><h2>دور '+esc(MDN.teams[MDN.turn].name)+' — يختار '+esc(midanPlayer(MDN.turn))+'</h2>'
+   +'<div class="small">بقي '+left+' سؤالاً. اختر فئة وقيمة.</div><div class="midan-board">';
+  MDN.cats.forEach((ci,r)=>{
+    h+='<div class="midan-row"><div class="midan-cat">'+esc(CATS[ci])+'</div>'
+      +MDN.board[r].map((c,col)=>'<button class="midan-cell" '+(c.done?'disabled':'onclick="midanChoose('+r+','+col+')"')+'>'+(c.done?'✓':c.value)+'</button>').join('')
+      +'</div>';
+  });
+  app.innerHTML=h+'</div></div>';
+  window.scrollTo(0,app.offsetTop-8);
+}
+function midanChoose(r,col){
+  const cell=MDN.board[r][col];if(cell.done)return;
+  MDN.current={r,col,team:MDN.turn,player:midanPlayer(MDN.turn),value:cell.value,doubled:false,showChoices:false,passed:false};
+  MDN.phase='question';midanSave();midanRenderQuestion();
+}
+function midanCurQ(){return Q[MDN.board[MDN.current.r][MDN.current.col].q];}
+function midanRenderQuestion(){
+  const c=MDN.current,q=midanCurQ(),team=MDN.teams[c.team];
+  let h=midanHead()+midanScoreBar()+'<div class="card midan-q">'
+   +'<div class="small">'+esc(CATS[q[0]])+' · القيمة '+(c.value*(c.doubled?2:1))+(c.doubled?' (دبل!)':'')+'</div>'
+   +'<h2>يجيب: '+esc(c.player)+' <small>من '+esc(team.name)+'</small></h2>'
+   +'<div class="midan-question">'+esc(q[2])+'</div>'
+   +'<div class="midan-timer"><div id="mTimerBar"></div></div><div class="small" id="mTimerTxt">30 ثانية</div>';
+  if(c.showChoices){
+    h+='<div class="midan-opts">'+q[3].map((o,i)=>'<button class="ghost" onclick="midanAnswer('+i+')">'+esc(o)+'</button>').join('')+'</div>';
+  }else{
+    h+='<div class="small">أجيبوا بصوت عالٍ، أو استخدموا مساعدة «اختيارات» لعرض البدائل.</div>'
+      +'<button onclick="midanReveal(null)">أظهر الإجابة</button>';
+  }
+  h+='<div class="midan-helps">'
+   +'<button class="ghost" '+(team.help.choices&&!c.showChoices?'onclick="midanHelp(\'choices\')"':'disabled')+'>🔤 اختيارات ('+team.help.choices+')</button>'
+   +'<button class="ghost" '+(team.help.double&&!c.doubled?'onclick="midanHelp(\'double\')"':'disabled')+'>✖️٢ دبل ('+team.help.double+')</button>'
+   +'<button class="ghost" '+(team.help.pass&&!c.passed?'onclick="midanHelp(\'pass\')"':'disabled')+'>🤝 مرّرها بلطف ('+team.help.pass+')</button>'
+   +'</div></div>';
+  app.innerHTML=h;window.scrollTo(0,app.offsetTop-8);
+  let left=30;
+  const bar=document.getElementById('mTimerBar'),txt=document.getElementById('mTimerTxt');
+  mdnTimer=setInterval(()=>{left--;if(bar)bar.style.width=(left/30*100)+'%';if(txt)txt.textContent=left+' ثانية';
+    if(left<=0){clearInterval(mdnTimer);midanReveal(false);}},1000);
+}
+function midanHelp(kind){
+  const c=MDN.current,team=MDN.teams[c.team];
+  if(!team.help[kind])return;
+  team.help[kind]--;
+  if(kind==='choices')c.showChoices=true;
+  if(kind==='double')c.doubled=true;
+  if(kind==='pass'){
+    c.passed=true;c.team=1-c.team;c.player=midanPlayer(c.team);
+    alert('مرّرها بلطف إلى '+MDN.teams[c.team].name+' — يجيب '+c.player);
+  }
+  midanSave();midanRenderQuestion();
+}
+function midanAnswer(i){const q=midanCurQ();midanReveal(i===q[4]);}
+function midanReveal(correct){
+  clearInterval(mdnTimer);
+  MDN.current.correct=correct; /* true/false/null=إظهار للحكم اليدوي */
+  MDN.phase='reveal';midanSave();midanRenderReveal();
+}
+function midanRenderReveal(){
+  const c=MDN.current,q=midanCurQ();
+  let h=midanHead()+midanScoreBar()+'<div class="card midan-q">'
+   +'<div class="small">'+esc(CATS[q[0]])+' · القيمة '+(c.value*(c.doubled?2:1))+'</div>'
+   +'<div class="midan-question">'+esc(q[2])+'</div>'
+   +'<div class="midan-answer">الإجابة: <b>'+esc(q[3][q[4]])+'</b></div>'
+   +'<div class="small">'+esc(q[6])+'</div><div class="small">المصدر: '+esc(q[5])+'</div>';
+  if(c.correct===null){
+    h+='<h3>هل أجاب '+esc(c.player)+' صح؟</h3>'
+      +'<button onclick="midanJudge(true)">✓ صح، يستحق النقاط</button> '
+      +'<button class="ghost" onclick="midanJudge(false)">✗ ليست الإجابة</button>';
+  }else{
+    h+='<h3>'+(c.correct?'🎉 إجابة صحيحة يا '+esc(c.player)+'!':'حظ أوفر يا '+esc(c.player))+'</h3>'
+      +'<button onclick="midanJudge('+c.correct+')">تابع</button>';
+  }
+  app.innerHTML=h+'</div>';window.scrollTo(0,app.offsetTop-8);
+}
+function midanJudge(correct){
+  const c=MDN.current;
+  if(correct)MDN.teams[c.team].score+=c.value*(c.doubled?2:1);
+  MDN.board[c.r][c.col].done=true;
+  /* تناوب اللاعبين داخل الفريق الذي أجاب، وتناوب اختيار الفريقين */
+  MDN.teams[c.team].next=(MDN.teams[c.team].next+1)%MDN.teams[c.team].players.length;
+  MDN.turn=1-MDN.turn;MDN.current=null;
+  if(MDN.board.flat().every(x=>x.done)){
+    if(MDN.teams[0].score===MDN.teams[1].score){MDN.phase='tie';midanNewTie();}
+    else MDN.phase='done';
+  }else MDN.phase='board';
+  midanSave();midanRender();
+}
+function midanNewTie(){
+  let pool=MIDAN_TIE.map((t,i)=>i).filter(i=>!MDN.tieUsed.includes(i));
+  if(!pool.length){MDN.tieUsed=[];pool=MIDAN_TIE.map((t,i)=>i);}
+  MDN.tie=pool[Math.floor(Math.random()*pool.length)];MDN.tieUsed.push(MDN.tie);
+}
+function midanRenderTie(){
+  const t=MIDAN_TIE[MDN.tie];
+  app.innerHTML=midanHead()+midanScoreBar()+'<div class="card midan-q"><h2>⚖️ تعادل! سؤال فاصل</h2>'
+   +'<div class="midan-question">'+esc(t[0])+'</div>'
+   +MDN.teams.map((team,i)=>'<label>'+esc(team.name)+' — يخمّن '+esc(midanPlayer(i))+'</label>'
+     +'<input id="mtie'+i+'" type="number" inputmode="numeric" placeholder="اكتب رقماً">').join('')
+   +'<br><button onclick="midanJudgeTie()">احسم الفائز</button></div>';
+  window.scrollTo(0,app.offsetTop-8);
+}
+function midanJudgeTie(){
+  const t=MIDAN_TIE[MDN.tie];
+  const a=parseFloat(document.getElementById('mtie0').value),b=parseFloat(document.getElementById('mtie1').value);
+  if(isNaN(a)||isNaN(b)){alert('اكتب رقماً لكل فريق');return;}
+  const da=Math.abs(a-t[1]),db=Math.abs(b-t[1]);
+  MDN.tieResult={answer:t[1],guesses:[a,b]};
+  if(da===db){alert('تعادل مرة أخرى! سؤال فاصل جديد');midanNewTie();midanSave();midanRenderTie();return;}
+  MDN.winner=da<db?0:1;MDN.phase='done';midanSave();midanRenderDone();
+}
+function midanRenderDone(){
+  const w=MDN.winner!==undefined?MDN.winner:(MDN.teams[0].score>MDN.teams[1].score?0:1);
+  app.innerHTML=midanHead()+midanScoreBar()+'<div class="card midan-q"><h2>🏆 الفائز: '+esc(MDN.teams[w].name)+'</h2>'
+   +'<div class="small">لاعبو الفريق: '+MDN.teams[w].players.map(esc).join('، ')+'</div>'
+   +(MDN.tieResult?'<div class="small">السؤال الفاصل: الإجابة '+MDN.tieResult.answer+'، وتخمينا الفريقين '+MDN.tieResult.guesses[0]+' و'+MDN.tieResult.guesses[1]+'.</div>':'')
+   +'<button onclick="midanSetup()">ميدان جديد</button> '
+   +'<button class="ghost" onclick="midanMenu()">⌂ القائمة</button></div>';
+  window.scrollTo(0,app.offsetTop-8);
+  if(typeof beep==='function'){beep(660,.15);setTimeout(()=>beep(880,.2),180);}
+}
+
 </script>
 </body>
 </html>
